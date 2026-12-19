@@ -2,29 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DICT, SITE_TITLE, type Lang } from "@/lib/i18n";
-import { checkboxScore, fmt, PASS } from "@/lib/metrics";
-import { Verdict, type TestResult } from "./ui";
-import LineTest from "./tests/LineTest";
-import RandomTest from "./tests/RandomTest";
-import RhythmTest from "./tests/RhythmTest";
-import SignTest from "./tests/SignTest";
-import PandaTest from "./tests/PandaTest";
+import { checkboxScore, fmt } from "@/lib/metrics";
+import { resetObserver, setPhase as setObsPhase, startObserver } from "@/lib/observer";
+import type { TestResult } from "./ui";
+import GridTest from "./tests/GridTest";
+import TextTest from "./tests/TextTest";
+import SliderTest from "./tests/SliderTest";
+import RotateTest from "./tests/RotateTest";
 import Result from "./Result";
 
-const TESTS = [LineTest, RandomTest, RhythmTest, SignTest, PandaTest];
+const TESTS = [GridTest, TextTest, SliderTest, RotateTest];
 const TOTAL = TESTS.length + 1; // + the checkbox
 
-type Phase = "intro" | "checking" | "flagged" | "test" | "result";
-
-function initialLang(): Lang {
-  try {
-    const v = localStorage.getItem("iar.lang");
-    if (v === "en" || v === "ja") return v;
-  } catch {
-    /* storage unavailable */
-  }
-  return "en";
-}
+type Phase = "intro" | "checking" | "flagged" | "test" | "judging" | "result";
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("en");
@@ -33,8 +23,18 @@ export default function App() {
   const [idx, setIdx] = useState(0);
   const [results, setResults] = useState<TestResult[]>([]);
   const [about, setAbout] = useState(false);
+  const timers = useRef<number[]>([]);
 
-  useEffect(() => setLang(initialLang()), []);
+  useEffect(() => {
+    startObserver();
+    try {
+      const v = localStorage.getItem("iar.lang");
+      if (v === "en" || v === "ja") setLang(v);
+    } catch {
+      /* storage unavailable */
+    }
+    return () => timers.current.forEach(clearTimeout);
+  }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
     try {
@@ -44,10 +44,10 @@ export default function App() {
     }
   }, [lang]);
 
-  // --- the checkbox is test 1: how did you reach it and press it?
+  // --- the checkbox: how you reached it and how you pressed it
   const path = useRef<{ x: number; y: number }[]>([]);
   const pressAt = useRef(0);
-  const cbRes = useRef<{ offset: number; hold: number; ratio: number | null } | null>(null);
+  const cb = useRef<{ offset: number; hold: number; ratio: number | null }>({ offset: 0, hold: 0, ratio: null });
   useEffect(() => {
     const on = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || phase !== "intro") return;
@@ -58,6 +58,20 @@ export default function App() {
     return () => window.removeEventListener("pointermove", on);
   }, [phase]);
 
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+
+  const tick = () => {
+    const c = cb.current;
+    const score = checkboxScore(c.offset, c.hold, c.ratio);
+    setResults([{ id: "checkbox", score, tell: t.tCheckbox(fmt(c.offset, 1), fmt(c.hold, 0)) }]);
+    setPhase("checking");
+    later(() => setPhase("flagged"), 1300);
+    later(() => {
+      setIdx(0);
+      setObsPhase(1);
+      setPhase("test");
+    }, 2500);
+  };
   const onBoxDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (phase !== "intro") return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -65,67 +79,56 @@ export default function App() {
     let ratio: number | null = null;
     const pts = path.current;
     if (e.pointerType === "mouse" && pts.length > 5) {
-      const a = pts[0];
       let L = 0;
       for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-      const straight = Math.hypot(e.clientX - a.x, e.clientY - a.y);
+      const straight = Math.hypot(e.clientX - pts[0].x, e.clientY - pts[0].y);
       if (straight > 60) ratio = L / straight;
     }
     pressAt.current = e.timeStamp;
-    cbRes.current = { offset, hold: 0, ratio };
+    cb.current = { offset, hold: 0, ratio };
   };
   const onBoxUp = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (phase !== "intro" || !cbRes.current) return;
-    cbRes.current.hold = e.timeStamp - pressAt.current;
-    setPhase("checking");
-    window.setTimeout(() => setPhase("flagged"), 1400);
+    if (phase !== "intro" || !pressAt.current) return;
+    cb.current.hold = e.timeStamp - pressAt.current;
+    tick();
   };
-  // keyboard users: Enter / Space on the box
   const onBoxKey = (e: React.KeyboardEvent) => {
     if (phase !== "intro" || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
-    cbRes.current = { offset: 0, hold: 0, ratio: null };
-    setPhase("checking");
-    window.setTimeout(() => setPhase("flagged"), 1400);
+    cb.current = { offset: 0, hold: 0, ratio: null };
+    tick();
   };
 
-  const cb = cbRes.current;
-  const cbScore = cb ? checkboxScore(cb.offset, cb.hold, cb.ratio) : 0;
-  const cbLines = cb
-    ? [
-        t.cbOffset(fmt(cb.offset, 1)),
-        t.cbHesitate(fmt(cb.hold, 0)),
-        ...(cb.ratio != null ? [t.cbPath(fmt((cb.ratio - 1) * 100, 0))] : []),
-        t.cbMachine,
-      ]
-    : [];
-
-  const begin = () => {
-    setResults([{ id: "checkbox", score: cbScore, lines: cbLines }]);
-    setIdx(0);
-    setPhase("test");
-  };
   const advance = (r: TestResult | null) => {
     if (r) setResults((a) => [...a, r]);
-    if (idx + 1 < TESTS.length) setIdx(idx + 1);
-    else setPhase("result");
+    if (idx + 1 < TESTS.length) {
+      setIdx(idx + 1);
+      setObsPhase(idx + 2);
+    } else {
+      setObsPhase(0);
+      setPhase("judging");
+      later(() => setPhase("result"), 2200);
+    }
   };
   const restart = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
     path.current = [];
-    cbRes.current = null;
+    pressAt.current = 0;
+    resetObserver();
     setResults([]);
     setIdx(0);
     setPhase("intro");
   };
 
   const Test = TESTS[idx];
-  const started = phase !== "intro" && phase !== "checking";
+  const onLanding = phase === "intro" || phase === "checking" || phase === "flagged";
 
   return (
     <div className={`app phase-${phase}`}>
       <header className="top">
         <button className="mark" onClick={restart} aria-label={SITE_TITLE}>
-          i am a robot
+          i am (not) a robot
         </button>
         <nav>
           <button onClick={() => setLang(lang === "en" ? "ja" : "en")} lang={lang === "en" ? "ja" : "en"}>
@@ -136,11 +139,14 @@ export default function App() {
       </header>
 
       <main className="main">
-        {(phase === "intro" || phase === "checking" || phase === "flagged") && (
+        {onLanding && (
           <div className="landing">
-            <div className={`hero ${phase === "flagged" ? "small" : ""}`}>
-              <h1>i am a robot</h1>
+            <div className="hero">
+              <h1>
+                i am <span>(not)</span> a robot
+              </h1>
               <p className="lead">{t.lead}</p>
+              <p className="rule">{t.rule}</p>
               <p className="sub">{t.sub}</p>
             </div>
             <div className={`widget ${phase}`}>
@@ -155,7 +161,7 @@ export default function App() {
                 disabled={phase !== "intro"}
               >
                 {phase === "checking" && <span className="spin" aria-label={t.checking} />}
-                {phase === "flagged" && <span className="cross">✕</span>}
+                {phase === "flagged" && <span className="cross">!</span>}
               </button>
               <span className="label">{t.checkbox}</span>
               <span className="brand" aria-hidden>
@@ -164,23 +170,20 @@ export default function App() {
                 <small>{t.privacy}</small>
               </span>
             </div>
-            {phase === "flagged" ? (
-              <div className="flagged">
-                <p className={`flagMsg ${cbScore >= PASS ? "ok" : ""}`}>{cbScore >= PASS ? t.cbPass : t.cbVerdict}</p>
-                <Verdict t={t} score={cbScore} lines={cbLines} />
-                <button className="primary wide" onClick={begin}>
-                  {t.begin} ⟶
-                </button>
-              </div>
-            ) : (
-              <p className="startHint">{t.start}</p>
-            )}
+            <p className={`startHint ${phase === "flagged" ? "flag" : ""}`}>{phase === "flagged" ? t.cbNext : phase === "intro" ? t.start : t.checking}</p>
           </div>
         )}
 
         {phase === "test" && <Test key={`${idx}-${lang}`} t={t} step={idx + 2} total={TOTAL} onDone={(r) => advance(r)} onSkip={() => advance(null)} />}
 
-        {phase === "result" && <Result t={t} lang={lang} results={results} total={TOTAL} onAgain={restart} />}
+        {phase === "judging" && (
+          <div className="judging" role="status">
+            <span className="spin big" />
+            <p>{t.judging}</p>
+          </div>
+        )}
+
+        {phase === "result" && <Result t={t} results={results} onAgain={restart} />}
       </main>
 
       {about && (
@@ -192,18 +195,22 @@ export default function App() {
                 ×
               </button>
             </header>
-            <h3>I am a robot</h3>
+            <h3>
+              i am <span>(not)</span> a robot
+            </h3>
             {t.statement.map((s, i) => (
               <p key={i}>{s}</p>
             ))}
             <p className="credits">{t.credits}</p>
             <p className="credits">
-              Concept &amp; development: <a href="https://www.mako-bouzu.com" target="_blank" rel="noopener noreferrer">mako</a>
+              Concept &amp; development:{" "}
+              <a href="https://www.mako-bouzu.com" target="_blank" rel="noopener noreferrer">
+                mako
+              </a>
             </p>
           </div>
         </div>
       )}
-      {started && phase !== "result" && <span className="sr" aria-live="polite">{t.step(phase === "flagged" ? 1 : idx + 2, TOTAL)}</span>}
     </div>
   );
 }

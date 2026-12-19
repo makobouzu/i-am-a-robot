@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { fmt, PASS } from "@/lib/metrics";
 import type { T } from "@/lib/i18n";
 
 export interface TestResult {
   id: string;
-  score: number;
-  /** short human-readable tells, already localised */
-  lines: string[];
+  score: number; // machine%
+  tell: string; // one localised line for the reveal
 }
 
 export interface TestProps {
@@ -26,6 +24,7 @@ export function Frame(p: {
   total: number;
   title: string;
   hint?: string;
+  status?: "ok" | "bad" | null;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -33,48 +32,34 @@ export function Frame(p: {
     <section className="frame" aria-label={p.title}>
       <header className="frameHead">
         <div className="frameMeta">
-          <span>{p.t.proveHead}</span>
+          <span>{p.t.head}</span>
           <span className="stepNo">{p.t.step(p.step, p.total)}</span>
         </div>
         <h2>{p.title}</h2>
         {p.hint && <p>{p.hint}</p>}
       </header>
-      <div className="frameBody">{p.children}</div>
-      <footer className="frameFoot">{p.footer}</footer>
+      <div className="frameBody">
+        {p.children}
+        {p.status === "ok" && (
+          <div className="flash ok" role="status">
+            <span>✓</span>
+            {p.t.correct}
+          </div>
+        )}
+      </div>
+      <footer className="frameFoot">
+        {p.status === "bad" && (
+          <span className="wrong" role="alert">
+            {p.t.wrong}
+          </span>
+        )}
+        {p.footer}
+      </footer>
     </section>
   );
 }
 
-/** Per-test verdict, shown inside the frame body. */
-export function Verdict(p: { t: T; score: number; lines: string[]; children?: ReactNode; note?: string }) {
-  const pass = p.score >= PASS;
-  return (
-    <div className={`verdict ${pass ? "pass" : "fail"}`} role="status">
-      <div className="verdictTop">
-        <span className="stamp">{pass ? p.t.passed : p.t.humanNoise}</span>
-        <span className="pct">
-          <small>{p.t.machine}</small>
-          {fmt(p.score, 1)}
-          <i>%</i>
-        </span>
-      </div>
-      <div className="meter" aria-hidden>
-        <span style={{ transform: `scaleX(${p.score / 100})` }} />
-        <b style={{ left: `${PASS}%` }} />
-      </div>
-      {p.children && <div className="verdictViz">{p.children}</div>}
-      <ul className="tells">
-        {p.lines.map((l, i) => (
-          <li key={i}>{l}</li>
-        ))}
-      </ul>
-      {p.note && <p className="note">{p.note}</p>}
-    </div>
-  );
-}
-
-/** Largest square that fits the element — keeps every test on one phone screen.
- *  Returns a callback ref, so it re-measures when the measured element is swapped. */
+/** Largest square that fits the element. Callback ref: re-measures when the element changes. */
 export function useSquare<E extends HTMLElement>(max = 420) {
   const [el, setEl] = useState<E | null>(null);
   const [size, setSize] = useState(0);
@@ -106,3 +91,18 @@ export function setupCanvas(c: HTMLCanvasElement, w: number, h: number) {
 export function cssVar(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
+
+/** seeded PRNG (mulberry32) so each puzzle is reproducible within a round */
+export function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** short pause, then hand over — the "✓ Correct" moment */
+export const OK_MS = 650;

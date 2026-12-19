@@ -1,40 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lineMetrics, makeBaseline, randomMetrics, rhythmMetrics, signatureMetrics, pandaMetrics, PASS, type Pt } from "../src/lib/metrics.ts";
+import { checkboxScore, dragMetrics, gridMetrics, humanScore, keystrokeMetrics, PASS, type Sample } from "../src/lib/metrics.ts";
 
-test("a perfect machine line passes, a shaky one does not", () => {
-  const s = { x: 0, y: 0 }, e = { x: 300, y: 0 };
-  const perfect: Pt[] = Array.from({ length: 101 }, (_, i) => ({ x: i * 3, y: 0, t: i * 10 }));
-  assert.ok(lineMetrics(perfect, s, e).score >= PASS);
-  const shaky: Pt[] = perfect.map((p, i) => ({ ...p, y: Math.sin(i) * 3, t: p.t + (i % 3) * 4 }));
-  assert.ok(lineMetrics(shaky, s, e).score < 60);
+test("checkbox: dead centre, instant = machine", () => {
+  assert.ok(checkboxScore(0, 0, 1) >= PASS);
+  assert.ok(checkboxScore(6, 110, 1.4) < 30);
 });
 
-test("human-like digits rank low; machine digits rank higher on average", () => {
-  const base = makeBaseline();
-  const human = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 7, 3, 1, 2];
-  assert.ok(randomMetrics(human, base).score < 5);
-  let sum = 0;
-  for (let k = 0; k < 200; k++) sum += randomMetrics(Array.from({ length: 24 }, () => Math.floor(Math.random() * 10)), base).rank;
-  assert.ok(sum / 200 > 35 && sum / 200 < 65);
+test("grid: instant, metronomic, centred taps pass; hesitant ones do not", () => {
+  assert.ok(gridMetrics(0, [0, 200, 400, 600, 800], [0, 0, 0, 0]).score >= PASS);
+  assert.ok(gridMetrics(0, [1400, 1900, 2800, 3100, 4200], [7, 4, 9, 5]).score < 20);
 });
 
-test("metronome-perfect taps pass", () => {
-  const taps = Array.from({ length: 17 }, (_, i) => i * 500);
-  assert.ok(rhythmMetrics(taps).score >= PASS);
-  const human = taps.map((t, i) => t + (i % 2 ? 22 : -15));
-  assert.ok(rhythmMetrics(human).score < 30);
+test("keystrokes: perfectly even typing passes", () => {
+  assert.ok(keystrokeMetrics(0, [0, 150, 300, 450, 600, 750]).score >= PASS);
+  assert.ok(keystrokeMetrics(0, [900, 1100, 1180, 1500, 1620, 1900]).score < 30);
 });
 
-test("identical signatures overlap 100%", () => {
-  const st = [Array.from({ length: 40 }, (_, i) => ({ x: 20 + i * 6, y: 150 + Math.sin(i / 3) * 40, t: i * 12 }))];
-  assert.equal(signatureMetrics(st, st, 300).score, 100);
-  const moved = [st[0].map((p) => ({ ...p, x: p.x + 8 }))];
-  assert.ok(signatureMetrics(st, moved, 300).score < 60);
+test("drag: constant speed straight to the target passes; overshoot does not", () => {
+  const perfect: Sample[] = Array.from({ length: 51 }, (_, i) => ({ v: i * 4, t: i * 16 }));
+  assert.ok(dragMetrics(perfect, 200, 1.5).score >= PASS);
+  const human: Sample[] = [...perfect.slice(0, 40).map((s, i) => ({ ...s, v: s.v * (1 + Math.sin(i) * 0.1) })), { v: 215, t: 700 }, { v: 203, t: 800 }];
+  assert.ok(dragMetrics(human, 200, 1.5).score < 40);
 });
 
-test("panda: perfect detector 100, inverted 0", () => {
-  const truth = [true, false, true, false, false, true, false, false, false];
-  assert.equal(pandaMetrics(truth, truth).score, 100);
-  assert.equal(pandaMetrics(truth.map((v) => !v), truth).score, 0);
+test("score: 0.0 only when every check passes, else ≥ 0.1", () => {
+  assert.equal(humanScore([100, 100, 100, 100, 100]), 0);
+  assert.equal(humanScore([100, 100, 100, 100, 98]), 0.1);
+  assert.equal(humanScore([0, 0, 0, 0, 0]), 1);
+  assert.equal(humanScore([40, 30, 20, 10, 50]), 0.7);
 });
