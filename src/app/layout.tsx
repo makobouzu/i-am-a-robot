@@ -1,12 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Roboto, Roboto_Mono } from "next/font/google";
+import { Roboto } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/i18n";
 import "./globals.css";
 
-// Roboto: the typeface of the verification pop-ups this work parodies.
-// Roboto Mono: forms, readings and the certificate. Both self-hosted at build time by next/font.
+// Roboto: the typeface of the verification pop-ups this work parodies. Self-hosted at build time by next/font.
 const sans = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-sans", display: "swap" });
-const mono = Roboto_Mono({ subsets: ["latin"], weight: ["300", "400", "600"], variable: "--font-mono", display: "swap" });
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -27,12 +25,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#f3f2ec",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={sans.variable}>
       <body>{children}</body>
     </html>
   );

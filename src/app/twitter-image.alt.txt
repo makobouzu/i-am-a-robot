@@ -1,1 +1,1 @@
-i am (not) a robot — a checkbox reading 'I am a robot' next to a red stamp: SCORE 0.9, HUMAN DETECTED.
+i am (not) a robot — a verification checkbox labelled 'I am a robot' on a white page.

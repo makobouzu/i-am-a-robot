@@ -9,7 +9,6 @@ import type { TestResult } from "./ui";
 const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
 
 const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.unit}`}`;
-const ideal = (p: Param) => `0${p.unit === "×" ? "×" : ` ${p.unit}`}`;
 
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
   const { t } = p;
@@ -162,111 +161,82 @@ async function certificate(o: {
   serial: string;
 }) {
   await document.fonts?.ready;
-  const W = 1080, H = 1350, M = 76;
+  const W = 1080, H = 1350, M = 88;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   const g = c.getContext("2d")!;
-  const css = getComputedStyle(document.documentElement);
-  const mono = css.getPropertyValue("--font-mono").trim() || "monospace";
-  const disp = css.getPropertyValue("--font-display").trim() || mono;
-  const sans = css.getPropertyValue("--font-parody").trim() || "sans-serif";
-  const ink = "#101012", dim = "rgba(16,16,18,0.55)", accent = o.robot ? "#2443ff" : "#ff2a3d";
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--font").trim() || "Roboto, Arial, sans-serif";
+  const ink = "#202124", dim = "#5f6368", line = "#dadce0", accent = o.robot ? "#1a73e8" : "#d93025";
+  const F = (w: number, px: number) => `${w} ${px}px ${font}`;
 
-  g.fillStyle = "#f7f6f1";
+  g.fillStyle = "#ffffff";
   g.fillRect(0, 0, W, H);
-  g.strokeStyle = "rgba(16,16,18,0.05)";
-  g.lineWidth = 1;
-  for (let x = 0; x < W; x += 30) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H); g.stroke(); }
-  for (let y = 0; y < H; y += 30) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke(); }
   g.strokeStyle = ink;
-  g.lineWidth = 3;
-  g.strokeRect(36, 36, W - 72, H - 72);
-  g.lineWidth = 1;
-  g.strokeRect(46, 46, W - 92, H - 92);
+  g.lineWidth = 2;
+  g.strokeRect(44, 44, W - 88, H - 88);
 
-  g.fillStyle = ink;
-  g.font = `600 30px ${mono}`;
-  g.fillText(o.robot ? o.t.certTitleBot : o.t.certTitle, M, 118);
   g.fillStyle = dim;
-  g.font = `400 22px ${mono}`;
+  g.font = F(400, 24);
+  g.fillText(o.robot ? o.t.certTitleBot : o.t.certTitle, M, 132);
   g.textAlign = "right";
-  g.fillText(`No. ${o.serial} · ${new Date().toISOString().slice(0, 10)}`, W - M, 118);
+  g.fillText(`No. ${o.serial}  ·  ${new Date().toISOString().slice(0, 10)}`, W - M, 132);
   g.textAlign = "left";
   g.fillStyle = ink;
-  g.font = `400 56px ${disp}`;
-  g.fillText("i am (not) a robot", M - 4, 206);
+  g.font = F(400, 60);
+  g.fillText("i am (not) a robot", M - 3, 214);
 
   g.fillStyle = dim;
-  g.font = `400 22px ${mono}`;
-  g.fillText(o.t.scoreLabel, M, 268);
-  g.fillStyle = accent;
-  g.font = `600 140px ${mono}`;
-  g.fillText(o.scoreTxt, M - 8, 392);
+  g.font = F(400, 24);
+  g.fillText(o.t.scoreLabel, M, 286);
   g.fillStyle = ink;
-  g.font = `600 30px ${mono}`;
-  g.fillText(o.robot ? o.t.bot : o.t.human, 420, 326);
+  g.font = F(400, 132);
+  g.fillText(o.scoreTxt, M - 6, 400);
+  g.font = F(500, 34);
+  g.fillText(o.robot ? o.t.bot : o.t.human, 400, 344);
   g.fillStyle = accent;
-  g.font = `400 26px ${mono}`;
-  g.fillText(o.robot ? o.t.welcome : o.t.denied, 420, 368);
+  g.font = F(400, 30);
+  g.fillText(o.robot ? o.t.welcome : o.t.denied, 400, 388);
 
-  // the report
   g.fillStyle = ink;
-  g.font = `400 22px ${sans}`;
-  g.fillText(o.t.certBody, M, 452, W - 2 * M);
-  let y = 500;
-  const colV = 600, colB = 830, bw = W - M - colB;
+  g.font = F(400, 24);
+  g.fillText(o.t.certBody, M, 470, W - 2 * M);
+  let y = 534;
+  const colV = W - M;
   for (const row of o.rows) {
+    g.strokeStyle = line;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(M, y - 34);
+    g.lineTo(W - M, y - 34);
+    g.stroke();
     g.fillStyle = row.r ? ink : dim;
-    g.font = `600 24px ${mono}`;
+    g.font = F(500, 26);
     g.fillText(row.name, M, y);
     g.textAlign = "right";
-    g.fillText(row.r ? `${fmt(row.r.score, 0)}%` : o.t.skipped, W - M, y);
+    g.font = F(400, 24);
+    g.fillStyle = dim;
+    g.fillText(row.r ? o.t.robotPct(fmt(row.r.score, 0)) : o.t.skipped, colV, y);
     g.textAlign = "left";
-    g.strokeStyle = "rgba(16,16,18,0.2)";
-    g.beginPath();
-    g.moveTo(M, y + 10);
-    g.lineTo(W - M, y + 10);
-    g.stroke();
-    y += 38;
+    y += 34;
     for (const pm of row.r?.params ?? []) {
+      g.fillStyle = dim;
+      g.font = F(400, 22);
+      g.fillText(o.t.params[pm.k], M, y, 560);
       g.fillStyle = ink;
-      g.font = `400 20px ${mono}`;
-      g.fillText(o.t.params[pm.k], M + 16, y, colV - M - 30);
-      g.fillText(`${show(pm)} → ${ideal(pm)}`, colV, y, colB - colV - 16);
-      g.fillStyle = "rgba(16,16,18,0.12)";
-      g.fillRect(colB, y - 14, bw, 12);
-      g.fillStyle = accent;
-      g.fillRect(colB, y - 14, (bw * pm.acc) / 100, 12);
-      y += 30;
+      g.textAlign = "right";
+      g.fillText(show(pm), colV, y);
+      g.textAlign = "left";
+      y += 28;
     }
-    y += 14;
+    y += 22;
   }
 
   g.fillStyle = dim;
-  g.font = `400 20px ${mono}`;
-  g.fillText(o.t.stats(o.stats.moves, o.stats.hesitations, fmt(o.stats.meanPause / 1000, 2)), M, H - 108, W - 2 * M);
-  g.fillText(o.url.replace(/^https?:\/\//, ""), M, H - 74);
+  g.font = F(400, 20);
+  g.fillText(o.t.stats(o.stats.moves, o.stats.hesitations, fmt(o.stats.meanPause / 1000, 2)), M, H - 112, W - 2 * M);
+  g.fillText(o.url.replace(/^https?:\/\//, ""), M, H - 80);
   g.textAlign = "right";
-  g.fillText("Not affiliated with any CAPTCHA provider.", W - M, H - 74);
-
-  // stamp
-  g.save();
-  g.translate(W - 250, 236);
-  g.rotate(-0.12);
-  g.globalAlpha = 0.9;
-  g.strokeStyle = accent;
-  g.fillStyle = accent;
-  g.lineWidth = 7;
-  g.font = `600 40px ${mono}`;
-  const label = o.robot ? o.t.stampBot : o.t.stampHuman;
-  const tw = g.measureText(label).width + 44;
-  g.strokeRect(-tw / 2, -42, tw, 84);
-  g.lineWidth = 2;
-  g.strokeRect(-tw / 2 + 8, -34, tw - 16, 68);
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(label, 0, 2);
-  g.restore();
+  g.fillText("Not affiliated with any CAPTCHA provider.", W - M, H - 80);
   return new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
 }
