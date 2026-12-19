@@ -78,7 +78,7 @@ yarn typecheck
 
 ## デプロイ(Vercel)
 
-`main` にプッシュすると、Vercel のプロジェクト `i-am-a-robot` が自動でビルド・公開します。公開URLは https://i-am-a-robot-two.vercel.app です。必須の環境変数はありません。
+`main` にプッシュすると、Vercel のプロジェクト `i-am-a-robot` が自動でビルド・公開します。公開URLは https://iam-not-a-robot.vercel.app です。必須の環境変数はありません。
 
 | 変数 | 必須 | 内容 |
 |---|---|---|
@@ -94,7 +94,7 @@ yarn typecheck
 ### TODO(手動作業)
 
 - [ ] `yarn install` を一度実行し、生成された `yarn.lock` をコミットする
-- [ ] 独自ドメインやプロジェクト名を変える場合は Vercel で設定し、`NEXT_PUBLIC_SITE_URL` を設定する(`i-am-a-robot.vercel.app` は他の人が使用中です)
+- [ ] 独自ドメインを使う場合は Vercel で設定し、`NEXT_PUBLIC_SITE_URL` を設定する
 - [ ] ポートフォリオに iframe で埋め込む場合は `EMBED_ALLOWED_ORIGINS` を設定する
 - [ ] 公開後、X などで OGP 画像が表示されるか確認する
 - [ ] 実機(iPhone / Android)でスライダーと回転の操作感を確認し、必要なら `metrics.ts` の各 scale を調整する
