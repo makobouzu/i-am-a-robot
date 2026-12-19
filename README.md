@@ -48,7 +48,7 @@ tests/            計測ロジックのユニットテスト
 ## ローカルで動かす
 
 ```bash
-node -v            # 20.9 以上
+node -v            # 22.x(Vercel も 22.x に固定)
 corepack enable
 yarn install       # 初回に yarn.lock が生成されるのでコミットしてください
 yarn dev           # http://localhost:3000
