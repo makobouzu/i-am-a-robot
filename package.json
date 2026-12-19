@@ -7,7 +7,10 @@
     "node": "22.x"
   },
   "scripts": {
+    "assets": "node scripts/gen-assets.mjs",
+    "predev": "node scripts/gen-assets.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/gen-assets.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

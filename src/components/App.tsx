@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DICT, SITE_TITLE, type Lang } from "@/lib/i18n";
-import { checkboxScore, fmt } from "@/lib/metrics";
+import { checkboxMetrics } from "@/lib/metrics";
 import { resetObserver, setPhase as setObsPhase, startObserver } from "@/lib/observer";
 import type { TestResult } from "./ui";
 import GridTest from "./tests/GridTest";
@@ -10,6 +10,7 @@ import TextTest from "./tests/TextTest";
 import SliderTest from "./tests/SliderTest";
 import RotateTest from "./tests/RotateTest";
 import Result from "./Result";
+import ASSETS from "@/lib/assets.generated.json";
 
 const TESTS = [GridTest, TextTest, SliderTest, RotateTest];
 const TOTAL = TESTS.length + 1; // + the checkbox
@@ -62,8 +63,7 @@ export default function App() {
 
   const tick = () => {
     const c = cb.current;
-    const score = checkboxScore(c.offset, c.hold, c.ratio);
-    setResults([{ id: "checkbox", score, tell: t.tCheckbox(fmt(c.offset, 1), fmt(c.hold, 0)) }]);
+    setResults([{ id: "checkbox", ...checkboxMetrics(c.offset, c.hold, c.ratio) }]);
     setPhase("checking");
     later(() => setPhase("flagged"), 1300);
     later(() => {
@@ -146,7 +146,6 @@ export default function App() {
                 i am <span>(not)</span> a robot
               </h1>
               <p className="lead">{t.lead}</p>
-              <p className="rule">{t.rule}</p>
               <p className="sub">{t.sub}</p>
             </div>
             <div className={`widget ${phase}`}>
@@ -165,7 +164,12 @@ export default function App() {
               </button>
               <span className="label">{t.checkbox}</span>
               <span className="brand" aria-hidden>
-                <Logo />
+                {ASSETS.brand ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="brandImg" src={ASSETS.brand} alt="" width={32} height={32} />
+                ) : (
+                  <Logo />
+                )}
                 <b>AHCTPAC</b>
                 <small>{t.privacy}</small>
               </span>
@@ -205,7 +209,7 @@ export default function App() {
             <p className="credits">
               Concept &amp; development:{" "}
               <a href="https://www.mako-bouzu.com" target="_blank" rel="noopener noreferrer">
-                mako
+                Makoto Amano
               </a>
             </p>
           </div>

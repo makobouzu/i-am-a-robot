@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { T } from "@/lib/i18n";
-import { fmt, humanScore } from "@/lib/metrics";
-import { getEvents, observerStats, type Ev } from "@/lib/observer";
-import { useSquare } from "./ui";
+import { fmt, humanScore, type Param } from "@/lib/metrics";
+import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
 
 const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
-// one ink per phase: landing, then each test
-const INKS = ["#9a9a9a", "#ff2a3d", "#2443ff", "#101012", "#ff7a00", "#00a37a"];
-const REPLAY_MS = 5200;
+
+const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.unit}`}`;
+const ideal = (p: Param) => `0${p.unit === "×" ? "×" : ` ${p.unit}`}`;
 
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
   const { t } = p;
@@ -19,40 +18,11 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const robot = score === 0;
   const scoreTxt = score.toFixed(1);
   const stats = useMemo(() => observerStats(), []);
-  const events = useMemo(() => getEvents().slice(), []);
+  const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
   const [copied, setCopied] = useState(false);
-  const [run, setRun] = useState(0);
-  const [boxRef, size] = useSquare<HTMLDivElement>(420);
-  const cv = useRef<HTMLCanvasElement>(null);
-
-  // the replay — your hand, time-compressed
-  useEffect(() => {
-    const c = cv.current;
-    if (!c || !size || !events.length) return;
-    const aspect = innerWidth / innerHeight;
-    const W = aspect > 1 ? size : Math.round(size * aspect);
-    const H = aspect > 1 ? Math.round(size / aspect) : size;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    c.width = W * dpr;
-    c.height = H * dpr;
-    c.style.width = `${W}px`;
-    c.style.height = `${H}px`;
-    const g = c.getContext("2d")!;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
-    const T = events[events.length - 1].t || 1;
-    let i = 1;
-    let raf = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      const until = ((now - start) / REPLAY_MS) * T;
-      drawRange(g, events, i, until, W, H);
-      while (i < events.length && events[i].t <= until) i++;
-      if (i < events.length) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [size, events, run]);
+  const [cert, setCert] = useState<{ blob: Blob; url: string } | null>(null);
+  const [certOpen, setCertOpen] = useState(false);
+  useEffect(() => () => { if (cert) URL.revokeObjectURL(cert.url); }, [cert]);
 
   const url = typeof window !== "undefined" ? window.location.origin : "";
   const share = async () => {
@@ -73,20 +43,15 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
       /* clipboard blocked */
     }
   };
-  const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
-  const [cert, setCert] = useState<{ blob: Blob; url: string } | null>(null);
-  const [certOpen, setCertOpen] = useState(false);
-  useEffect(() => () => { if (cert) URL.revokeObjectURL(cert.url); }, [cert]);
   const openCert = async () => {
     setCertOpen(true);
     if (cert) return;
-    const blob = await certificate({ t, events, scoreTxt, robot, stats, url, rows, serial });
+    const blob = await certificate({ t, scoreTxt, robot, stats, url, rows, serial });
     if (blob) setCert({ blob, url: URL.createObjectURL(blob) });
   };
   const save = async () => {
     if (!cert) return;
-    const blob = cert.blob;
-    const file = new File([blob], `i-am-not-a-robot-${serial}.png`, { type: "image/png" });
+    const file = new File([cert.blob], `i-am-not-a-robot-${serial}.png`, { type: "image/png" });
     try {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: "i am (not) a robot" });
@@ -123,32 +88,50 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
       <p className="scoreNote">{t.scoreNote}</p>
 
       <h2 className="watched">{t.watched}</h2>
-      <div className="replay" ref={boxRef}>
-        <canvas ref={cv} aria-label={t.portrait} />
-      </div>
-      <p className="stats">
-        {t.stats(stats.moves, stats.hesitations, fmt(stats.meanPause / 1000, 2))}
-      </p>
+      <p className="stats">{t.stats(stats.moves, stats.hesitations, fmt(stats.meanPause / 1000, 2))}</p>
 
-      <ul className="tells" aria-label={t.tellsTitle}>
-        {rows.map((row, i) => (
-          <li key={row.id} className={row.r ? "" : "skipped"}>
-            <i style={{ background: INKS[i === 0 ? 0 : i] }} />
-            <b>{row.name}</b>
-            <span>{row.r ? row.r.tell : t.skipped}</span>
-          </li>
+      <div className="report" aria-label={t.tellsTitle}>
+        <div className="reportHead">
+          <span>{t.tellsTitle}</span>
+          <span>
+            {t.you} → {t.ideal}
+          </span>
+        </div>
+        {rows.map((row) => (
+          <div key={row.id} className={`test ${row.r ? "" : "skipped"}`}>
+            <div className="testHead">
+              <b>{row.name}</b>
+              <span>{row.r ? `${fmt(row.r.score, 0)}%` : t.skipped}</span>
+            </div>
+            {row.r?.params.map((pm) => (
+              <div key={pm.k} className="param">
+                <span className="pl">{t.params[pm.k]}</span>
+                <span className="pv">
+                  {show(pm)} <i>→ {ideal(pm)}</i>
+                </span>
+                <span className="pb" aria-label={`${fmt(pm.acc, 0)}%`}>
+                  <em style={{ transform: `scaleX(${pm.acc / 100})` }} />
+                </span>
+              </div>
+            ))}
+          </div>
         ))}
-      </ul>
+      </div>
 
       <div className="actions">
         <button className="ghost" onClick={p.onAgain}>{t.again}</button>
-        <button className="ghost" onClick={() => setRun((n) => n + 1)}>{t.replay}</button>
         <button className="ghost" onClick={openCert}>{t.cert}</button>
         <button className="primary" onClick={share}>{copied ? t.copied : t.share}</button>
       </div>
 
       {certOpen && (
-        <div className="certSheet" role="dialog" aria-modal="true" aria-label={robot ? t.certTitleBot : t.certTitle} onClick={(e) => e.target === e.currentTarget && setCertOpen(false)}>
+        <div
+          className="certSheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label={robot ? t.certTitleBot : t.certTitle}
+          onClick={(e) => e.target === e.currentTarget && setCertOpen(false)}
+        >
           {cert ? <img src={cert.url} alt={robot ? t.certTitleBot : t.certTitle} /> : <span className="placeholder">…</span>}
           <div className="row">
             <button className="ghost" onClick={() => setCertOpen(false)}>{t.close}</button>
@@ -161,33 +144,9 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   );
 }
 
-function drawRange(g: CanvasRenderingContext2D, ev: Ev[], from: number, until: number, W: number, H: number, lw = 1.2) {
-  for (let i = from; i < ev.length && ev[i].t <= until; i++) {
-    const a = ev[i - 1], b = ev[i];
-    const ink = INKS[Math.min(INKS.length - 1, b.p)];
-    if (b.k === 1) {
-      g.fillStyle = ink;
-      g.beginPath();
-      g.arc(b.x * W, b.y * H, lw * 2.4, 0, Math.PI * 2);
-      g.fill();
-      continue;
-    }
-    if (b.k !== 0 || a.k === 3 || b.t - a.t > 400) continue; // don't connect across lifts and pauses
-    g.strokeStyle = ink;
-    g.globalAlpha = 0.75;
-    g.lineWidth = lw;
-    g.beginPath();
-    g.moveTo(a.x * W, a.y * H);
-    g.lineTo(b.x * W, b.y * H);
-    g.stroke();
-    g.globalAlpha = 1;
-  }
-}
-
-/** 1080×1350 PNG certificate: stamp, score, the portrait of your noise and what gave you away (drawn locally) */
+/** 1080×1350 PNG certificate: stamp, score and every measured parameter (drawn locally) */
 async function certificate(o: {
   t: T;
-  events: Ev[];
   scoreTxt: string;
   robot: boolean;
   stats: ReturnType<typeof observerStats>;
@@ -196,7 +155,7 @@ async function certificate(o: {
   serial: string;
 }) {
   await document.fonts?.ready;
-  const W = 1080, H = 1350, M = 64;
+  const W = 1080, H = 1350, M = 76;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -221,87 +180,86 @@ async function certificate(o: {
 
   g.fillStyle = ink;
   g.font = `600 30px ${mono}`;
-  g.fillText(o.robot ? o.t.certTitleBot : o.t.certTitle, M + 12, 118);
+  g.fillText(o.robot ? o.t.certTitleBot : o.t.certTitle, M, 118);
   g.fillStyle = dim;
   g.font = `400 22px ${mono}`;
   g.textAlign = "right";
-  g.fillText(`No. ${o.serial} · ${new Date().toISOString().slice(0, 10)}`, W - M - 12, 118);
+  g.fillText(`No. ${o.serial} · ${new Date().toISOString().slice(0, 10)}`, W - M, 118);
   g.textAlign = "left";
   g.fillStyle = ink;
   g.font = `400 56px ${disp}`;
-  g.fillText("i am (not) a robot", M + 8, 206);
+  g.fillText("i am (not) a robot", M - 4, 206);
 
-  // score
   g.fillStyle = dim;
   g.font = `400 22px ${mono}`;
-  g.fillText(o.t.scoreLabel, M + 12, 270);
+  g.fillText(o.t.scoreLabel, M, 268);
   g.fillStyle = accent;
   g.font = `600 140px ${mono}`;
-  g.fillText(o.scoreTxt, M + 4, 396);
+  g.fillText(o.scoreTxt, M - 8, 392);
   g.fillStyle = ink;
   g.font = `600 30px ${mono}`;
-  g.fillText(o.robot ? o.t.bot : o.t.human, 420, 330);
+  g.fillText(o.robot ? o.t.bot : o.t.human, 420, 326);
   g.fillStyle = accent;
   g.font = `400 26px ${mono}`;
-  g.fillText(o.robot ? o.t.welcome : o.t.denied, 420, 372);
+  g.fillText(o.robot ? o.t.welcome : o.t.denied, 420, 368);
 
-  // portrait
-  const bx = M + 12, by = 432, bw = W - 2 * (M + 12), bh = 470;
-  g.fillStyle = "#fff";
-  g.fillRect(bx, by, bw, bh);
-  g.strokeStyle = "rgba(16,16,18,0.25)";
-  g.strokeRect(bx, by, bw, bh);
-  const aspect = innerWidth / innerHeight;
-  let pw = bw - 40, ph = pw / aspect;
-  if (ph > bh - 40) { ph = bh - 40; pw = ph * aspect; }
-  g.save();
-  g.translate(bx + (bw - pw) / 2, by + (bh - ph) / 2);
-  drawRange(g, o.events, 1, Infinity, pw, ph, 2);
-  g.restore();
-  g.fillStyle = dim;
-  g.font = `400 20px ${mono}`;
-  g.fillText(o.t.fig, bx, by + bh + 32);
-  g.fillText(o.t.stats(o.stats.moves, o.stats.hesitations, fmt(o.stats.meanPause / 1000, 2)), bx, by + bh + 62);
-
-  // what gave you away
+  // the report
   g.fillStyle = ink;
   g.font = `400 22px ${sans}`;
-  g.fillText(o.t.certBody, bx, 1030, bw);
-  let y = 1076;
-  o.rows.forEach((row, i) => {
-    g.fillStyle = INKS[i];
-    g.fillRect(bx, y - 14, 12, 12);
+  g.fillText(o.t.certBody, M, 452, W - 2 * M);
+  let y = 500;
+  const colV = 600, colB = 830, bw = W - M - colB;
+  for (const row of o.rows) {
     g.fillStyle = row.r ? ink : dim;
-    g.font = `600 21px ${mono}`;
-    g.fillText(row.name, bx + 24, y);
-    g.font = `400 21px ${mono}`;
-    g.fillText(row.r ? row.r.tell : o.t.skipped, bx + 270, y, bw - 270);
-    y += 36;
-  });
+    g.font = `600 24px ${mono}`;
+    g.fillText(row.name, M, y);
+    g.textAlign = "right";
+    g.fillText(row.r ? `${fmt(row.r.score, 0)}%` : o.t.skipped, W - M, y);
+    g.textAlign = "left";
+    g.strokeStyle = "rgba(16,16,18,0.2)";
+    g.beginPath();
+    g.moveTo(M, y + 10);
+    g.lineTo(W - M, y + 10);
+    g.stroke();
+    y += 38;
+    for (const pm of row.r?.params ?? []) {
+      g.fillStyle = ink;
+      g.font = `400 20px ${mono}`;
+      g.fillText(o.t.params[pm.k], M + 16, y, colV - M - 30);
+      g.fillText(`${show(pm)} → ${ideal(pm)}`, colV, y, colB - colV - 16);
+      g.fillStyle = "rgba(16,16,18,0.12)";
+      g.fillRect(colB, y - 14, bw, 12);
+      g.fillStyle = accent;
+      g.fillRect(colB, y - 14, (bw * pm.acc) / 100, 12);
+      y += 30;
+    }
+    y += 14;
+  }
+
+  g.fillStyle = dim;
+  g.font = `400 20px ${mono}`;
+  g.fillText(o.t.stats(o.stats.moves, o.stats.hesitations, fmt(o.stats.meanPause / 1000, 2)), M, H - 108, W - 2 * M);
+  g.fillText(o.url.replace(/^https?:\/\//, ""), M, H - 74);
+  g.textAlign = "right";
+  g.fillText("Not affiliated with any CAPTCHA provider.", W - M, H - 74);
 
   // stamp
   g.save();
-  g.translate(W - 250, 690);
+  g.translate(W - 250, 236);
   g.rotate(-0.12);
   g.globalAlpha = 0.9;
   g.strokeStyle = accent;
   g.fillStyle = accent;
   g.lineWidth = 7;
-  g.font = `600 44px ${mono}`;
+  g.font = `600 40px ${mono}`;
   const label = o.robot ? o.t.stampBot : o.t.stampHuman;
-  const tw = g.measureText(label).width + 48;
-  g.strokeRect(-tw / 2, -46, tw, 92);
+  const tw = g.measureText(label).width + 44;
+  g.strokeRect(-tw / 2, -42, tw, 84);
   g.lineWidth = 2;
-  g.strokeRect(-tw / 2 + 8, -38, tw - 16, 76);
+  g.strokeRect(-tw / 2 + 8, -34, tw - 16, 68);
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText(label, 0, 2);
   g.restore();
-
-  g.fillStyle = dim;
-  g.font = `400 20px ${mono}`;
-  g.fillText(o.url.replace(/^https?:\/\//, ""), bx, H - 70);
-  g.textAlign = "right";
-  g.fillText("Not affiliated with any CAPTCHA provider.", W - M - 12, H - 70);
   return new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
 }

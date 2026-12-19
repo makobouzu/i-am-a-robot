@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, rng, useSquare, type TestProps } from "../ui";
 import { ICONS } from "../icons";
-import { fmt, gridMetrics } from "@/lib/metrics";
+import { gridMetrics } from "@/lib/metrics";
+import ASSETS from "@/lib/assets.generated.json";
 
 const TARGETS = ["light", "bike", "car"];
 const OTHERS = ["tree", "house", "hydrant", "boat", "bench"];
@@ -11,19 +12,46 @@ const OTHERS = ["tree", "house", "hydrant", "boat", "bench"];
 const LABEL: Record<string, string> = { light: "traffic light", bike: "bicycle", car: "car", tree: "tree", house: "house", hydrant: "fire hydrant", boat: "boat", bench: "bench" };
 const TINTS = ["#c9cbbf", "#b9c4c9", "#cfc6b8", "#bfc9bb", "#c4bfc9", "#d2cdc0"];
 
-function makeRound(seed: number) {
+interface Tile {
+  kind: string;
+  src?: string; // photo, when provided in public/grid/<kind>/
+  tint: string;
+  rot: number;
+  sc: number;
+}
+
+const shuffle = <X,>(a: X[], r: () => number) => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/** Photos if enough were provided (≥ 3 of the target and enough others), otherwise drawn pictograms. */
+function makeRound(seed: number): { target: string; tiles: Tile[] } {
   const r = rng(seed);
+  const P = ASSETS.photos as Record<string, string[]>;
+  const photoTargets = TARGETS.filter((k) => (P[k]?.length ?? 0) >= 3);
+  if (photoTargets.length) {
+    const target = photoTargets[Math.floor(r() * photoTargets.length)];
+    const n = Math.min(P[target].length, 3 + Math.floor(r() * 2));
+    const others = shuffle(
+      Object.entries(P).flatMap(([k, list]) => (k === target ? [] : list.map((src) => ({ kind: k, src })))),
+      r,
+    );
+    if (others.length >= 9 - n) {
+      const picks = [...shuffle(P[target].slice(), r).slice(0, n).map((src) => ({ kind: target, src })), ...others.slice(0, 9 - n)];
+      return { target, tiles: shuffle(picks, r).map((x) => ({ ...x, tint: "#888", rot: 0, sc: 1 })) };
+    }
+  }
   const target = TARGETS[Math.floor(r() * TARGETS.length)];
   const n = 3 + Math.floor(r() * 2);
   const pool = [...OTHERS, ...TARGETS.filter((x) => x !== target)];
-  const tiles = Array.from({ length: 9 }, (_, i) => (i < n ? target : pool[Math.floor(r() * pool.length)]));
-  for (let i = tiles.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
-  }
+  const kinds = shuffle(Array.from({ length: 9 }, (_, i) => (i < n ? target : pool[Math.floor(r() * pool.length)])), r);
   return {
     target,
-    tiles: tiles.map((kind) => ({ kind, tint: TINTS[Math.floor(r() * TINTS.length)], rot: (r() - 0.5) * 16, sc: 0.8 + r() * 0.25 })),
+    tiles: kinds.map((kind) => ({ kind, tint: TINTS[Math.floor(r() * TINTS.length)], rot: (r() - 0.5) * 16, sc: 0.8 + r() * 0.25 })),
   };
 }
 
@@ -64,7 +92,7 @@ export default function GridTest(p: TestProps) {
     taps.current.push(e.timeStamp);
     const m = gridMetrics(shown.current, taps.current, offs.current);
     setStatus("ok");
-    setTimeout(() => p.onDone({ id: "grid", score: m.score, tell: t.tGrid(fmt(m.firstDelay, 0), fmt(m.cv * 100, 0)) }), OK_MS);
+    setTimeout(() => p.onDone({ id: "grid", ...m }), OK_MS);
   };
 
   return (
@@ -89,16 +117,21 @@ export default function GridTest(p: TestProps) {
             return (
               <button
                 key={`${round}-${i}`}
-                className={`cell ${sel[i] ? "picked" : ""}`}
+                className={`cell ${sel[i] ? "picked" : ""} ${x.src ? "photo" : ""}`}
                 onPointerDown={(e) => tap(i, e)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSel((s) => s.map((v, j) => (j === i ? !v : v)))}
                 aria-pressed={sel[i]}
                 aria-label={LABEL[x.kind]}
                 style={{ background: x.tint }}
               >
-                <svg viewBox="0 0 100 100" aria-hidden style={{ transform: `rotate(${x.rot}deg) scale(${x.sc})` }}>
-                  <Icon />
-                </svg>
+                {x.src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={x.src} alt="" draggable={false} decoding="async" />
+                ) : (
+                  <svg viewBox="0 0 100 100" aria-hidden style={{ transform: `rotate(${x.rot}deg) scale(${x.sc})` }}>
+                    <Icon />
+                  </svg>
+                )}
               </button>
             );
           })}

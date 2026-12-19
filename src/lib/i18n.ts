@@ -3,11 +3,10 @@ export type Lang = "en" | "ja";
 export const SITE_TITLE = "i am (not) a robot";
 /** ≤ 200 chars — X / social cards */
 export const SITE_DESCRIPTION =
-  "Familiar CAPTCHAs, scored the way invisible bot detection scores you: not by your answers, but by how you move. Try to pass as a robot. Your tremor will give you away.";
+  "The checks you pass every day, with one change: this time, prove you are a robot.";
 
 const en = {
   lead: "Prove you are a robot.",
-  rule: "Your answers don’t matter. How you move does.",
   sub: "5 checks · about 2 minutes",
   checkbox: "I am a robot",
   privacy: "Nothing leaves your device",
@@ -30,6 +29,7 @@ const en = {
 
   textTitle: "Type the characters you see",
   textHint: "Not case sensitive.",
+  textPlaceholder: "Type here",
 
   slideTitle: "Slide to complete the puzzle",
   slideHint: "Drag the slider to fit the piece.",
@@ -47,14 +47,24 @@ const en = {
   scoreNote: "Invisible bot detection rates every visit from 0.0 (robot) to 1.0 (human). This is how it would rate you.",
   watched: "We were watching the whole time.",
   stats: (moves: number, hes: number, pause: string) => `${moves.toLocaleString()} movements recorded · ${hes} hesitations · ${pause} s average pause`,
-  portrait: "Your noise. Every line is your hand, replayed.",
-  tellsTitle: "What gave you away",
+  tellsTitle: "How close you came to a machine",
+  you: "you",
+  ideal: "machine",
   names: ["Checkbox", "Image grid", "Characters", "Slider", "Rotation"],
-  tCheckbox: (px: string, ms: string) => `Hit ${px} px off-centre, held ${ms} ms`,
-  tGrid: (ms: string, cv: string) => `Waited ${ms} ms, then tapped with ${cv}% uneven rhythm`,
-  tText: (ms: string) => `Keystrokes wobbled by ±${ms} ms`,
-  tSlide: (px: string, n: number) => `Stopped ${px} px off, changed direction ${n}×`,
-  tRot: (deg: string, n: number) => `Stopped ${deg}° off, corrected ${n}×`,
+  params: {
+    offset: "Distance from the box centre",
+    hold: "Press duration",
+    detour: "Cursor detour",
+    firstTap: "Pause before the first tap",
+    rhythm: "Unevenness of tap rhythm",
+    tileOffset: "Distance from tile centres",
+    firstKey: "Pause before the first key",
+    keyJitter: "Unevenness of keystrokes",
+    targetOffset: "Distance from the slot",
+    angleOffset: "Angle off upright",
+    reversals: "Overshoots and corrections",
+    speed: "Unevenness of speed",
+  } as Record<string, string>,
   skipped: "Skipped",
   replay: "REPLAY",
   cert: "CERTIFICATE",
@@ -63,7 +73,7 @@ const en = {
   certTitleBot: "CERTIFICATE OF ROBOT",
   stampHuman: "HUMAN DETECTED",
   stampBot: "ROBOT VERIFIED",
-  fig: "Fig. 1 — Your noise, as recorded",
+
   certBody: "The bearer attempted to pass as a robot and was identified by the following human noise:",
   share: "SHARE",
   again: "TRY AGAIN",
@@ -83,7 +93,6 @@ type Dict = typeof en;
 
 const ja: Dict = {
   lead: "ロボットであることを証明してください。",
-  rule: "答えは関係ありません。見ているのは、あなたの動き方です。",
   sub: "5つの確認・約2分",
   checkbox: "私はロボットです",
   privacy: "データは端末の外に出ません",
@@ -106,6 +115,7 @@ const ja: Dict = {
 
   textTitle: "表示されている文字を入力してください",
   textHint: "大文字・小文字は区別しません。",
+  textPlaceholder: "ここに入力",
 
   slideTitle: "スライドしてパズルを完成させてください",
   slideHint: "スライダーを動かしてピースをはめてください。",
@@ -122,14 +132,24 @@ const ja: Dict = {
   scoreNote: "見えないボット検出は、すべての訪問を0.0(ロボット)〜1.0(人間)で採点しています。これがあなたの点数です。",
   watched: "私たちは、ずっと見ていました。",
   stats: (moves, hes, pause) => `記録した動き ${moves.toLocaleString()} 回・ためらい ${hes} 回・平均 ${pause} 秒の停止`,
-  portrait: "あなたのノイズ。すべての線は、あなたの手の再生です。",
-  tellsTitle: "人間だとバレた理由",
+  tellsTitle: "機械にどれだけ近づけたか",
+  you: "あなた",
+  ideal: "機械",
   names: ["チェックボックス", "画像の選択", "文字入力", "スライダー", "回転"],
-  tCheckbox: (px, ms) => `中心から ${px} px ずれ、${ms} ms 押し続けた`,
-  tGrid: (ms, cv) => `${ms} ms 迷ってから、${cv}% ばらついたリズムで選んだ`,
-  tText: (ms) => `キー入力の間隔が ±${ms} ms ぶれた`,
-  tSlide: (px, n) => `${px} px ずれて止まり、${n} 回向きを変えた`,
-  tRot: (deg, n) => `${deg}° ずれて止まり、${n} 回修正した`,
+  params: {
+    offset: "ボックス中心からのずれ",
+    hold: "押していた時間",
+    detour: "カーソルの寄り道",
+    firstTap: "最初に押すまでの間",
+    rhythm: "押すリズムのばらつき",
+    tileOffset: "マス中心からのずれ",
+    firstKey: "最初のキーまでの間",
+    keyJitter: "キー入力のばらつき",
+    targetOffset: "はめる位置からのずれ",
+    angleOffset: "まっすぐからの角度",
+    reversals: "行き過ぎ・修正の回数",
+    speed: "速度のばらつき",
+  },
   skipped: "スキップ",
   replay: "再生",
   cert: "証明書",
@@ -138,7 +158,7 @@ const ja: Dict = {
   certTitleBot: "ロボット証明書",
   stampHuman: "人間を検出",
   stampBot: "ロボットと認定",
-  fig: "図1 記録されたあなたのノイズ",
+
   certBody: "本証明書の所持者はロボットとして通過を試みたが、以下の人間のノイズにより識別された。",
   share: "シェア",
   again: "もう一度",

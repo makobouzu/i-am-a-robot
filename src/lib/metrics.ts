@@ -16,22 +16,33 @@ export const intervals = (ts: number[]) => ts.slice(1).map((t, i) => t - ts[i]);
 
 export const PASS = 99;
 
+/** one measured parameter: value, the machine's ideal (always 0 here) and how close you came */
+export interface Param {
+  k: string; // key for the localised label
+  v: number;
+  unit: string;
+  d: number; // decimals to show
+  acc: number; // machine accuracy 0–100
+}
+const P = (k: string, v: number, unit: string, d: number, scale: number): Param => ({ k, v, unit, d, acc: machinePct(v, scale) });
+const total = (ps: Param[]) => clamp(mean(ps.map((p) => p.acc)));
+
 /* ---------------------------------------------------------------- 1. checkbox */
-export function checkboxScore(offsetPx: number, holdMs: number, pathRatio: number | null) {
-  const parts = [machinePct(offsetPx, 3), machinePct(holdMs, 80)];
-  if (pathRatio != null) parts.push(machinePct(pathRatio - 1, 0.25));
-  return clamp(mean(parts));
+export function checkboxMetrics(offsetPx: number, holdMs: number, pathRatio: number | null) {
+  const params = [P("offset", offsetPx, "px", 1, 3), P("hold", holdMs, "ms", 0, 80)];
+  if (pathRatio != null) params.push(P("detour", (pathRatio - 1) * 100, "%", 0, 25));
+  return { params, score: total(params) };
 }
 
 /* ---------------------------------------------------------------- 2. image grid */
-/** taps: timestamps of each tile tap and the final VERIFY, from when the grid appeared (t=shown) */
+/** taps: timestamps of each tile tap and the final VERIFY; shown: when the grid appeared */
 export function gridMetrics(shown: number, taps: number[], offsets: number[]) {
   const firstDelay = taps.length ? taps[0] - shown : 9999;
   const iv = intervals(taps);
   const cv = iv.length >= 2 ? sd(iv) / (mean(iv) || 1) : 1;
   const off = offsets.length ? mean(offsets) : 20;
-  const score = clamp(mean([machinePct(firstDelay, 400), machinePct(cv, 0.12), machinePct(off, 5)]));
-  return { firstDelay, cv, off, score };
+  const params = [P("firstTap", firstDelay, "ms", 0, 400), P("rhythm", cv * 100, "%", 0, 12), P("tileOffset", off, "px", 1, 5)];
+  return { params, score: total(params) };
 }
 
 /* ---------------------------------------------------------------- 3. distorted text */
@@ -39,8 +50,8 @@ export function keystrokeMetrics(shown: number, keys: number[]) {
   const firstDelay = keys.length ? keys[0] - shown : 9999;
   const iv = intervals(keys);
   const jitter = iv.length >= 2 ? sd(iv) : 999;
-  const score = clamp(mean([machinePct(firstDelay, 500), machinePct(jitter, 18), machinePct(jitter, 18)]));
-  return { firstDelay, jitter, meanGap: mean(iv), score };
+  const params = [P("firstKey", firstDelay, "ms", 0, 500), P("keyJitter", jitter, "ms", 0, 18)];
+  return { params, score: total(params) };
 }
 
 /* ---------------------------------------------------------------- 4–5. slider & rotate */
@@ -48,12 +59,8 @@ export interface Sample {
   v: number; // position (px or degrees)
   t: number;
 }
-/**
- * err: distance from the exact target at release (px or °)
- * reversals: how many times the hand changed direction (overshoot & correct)
- * cv: variation of speed in the middle of the drag
- */
-export function dragMetrics(s: Sample[], target: number, errScale: number) {
+/** err: distance from the exact target at release · reversals: overshoot & correct · cv: speed variation */
+export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errScale: number) {
   const end = s.length ? s[s.length - 1].v : 0;
   const err = Math.abs(end - target);
   let reversals = 0;
@@ -80,8 +87,12 @@ export function dragMetrics(s: Sample[], target: number, errScale: number) {
     for (let t = a + T * 0.12; t + 40 <= b - T * 0.12; t += 40) speeds.push(Math.abs(at(t + 40) - at(t)) / 40);
   }
   const cv = speeds.length >= 3 ? sd(speeds) / (mean(speeds) || 1) : 1;
-  const score = clamp(mean([machinePct(err, errScale), 100 * Math.pow(0.5, reversals), machinePct(cv, 0.35)]));
-  return { err, reversals, cv, score };
+  const params = [
+    P(unit === "px" ? "targetOffset" : "angleOffset", err, unit, 1, errScale),
+    { k: "reversals", v: reversals, unit: "×", d: 0, acc: 100 * Math.pow(0.5, reversals) },
+    P("speed", cv * 100, "%", 0, 35),
+  ];
+  return { params, score: total(params) };
 }
 
 /* ---------------------------------------------------------------- total */

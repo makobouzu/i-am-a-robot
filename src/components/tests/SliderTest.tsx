@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, rng, setupCanvas, useSquare, type TestProps } from "../ui";
-import { dragMetrics, fmt, type Sample } from "@/lib/metrics";
+import { dragMetrics, type Sample } from "@/lib/metrics";
 
 const PIECE = 52;
 const TOL = 6; // px: a typical slider CAPTCHA forgives a few pixels
@@ -122,9 +122,9 @@ export default function SliderTest(p: TestProps) {
       setRound((n) => n + 1);
       return;
     }
-    const m = dragMetrics(samples.current, tx, 1.5);
+    const m = dragMetrics(samples.current, tx, "px", 1.5);
     setStatus("ok");
-    setTimeout(() => p.onDone({ id: "slide", score: m.score, tell: t.tSlide(fmt(m.err, 1), m.reversals) }), OK_MS);
+    setTimeout(() => p.onDone({ id: "slide", ...m }), OK_MS);
   };
 
   const k = PIECE / 5;

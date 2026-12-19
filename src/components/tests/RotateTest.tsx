@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, useSquare, type TestProps } from "../ui";
 import { UprightFigure } from "../icons";
-import { dragMetrics, fmt, type Sample } from "@/lib/metrics";
+import { dragMetrics, type Sample } from "@/lib/metrics";
 
 const TOL = 8; // degrees forgiven — like the real thing
 const THUMB = 52;
@@ -47,9 +47,9 @@ export default function RotateTest(p: TestProps) {
       setRound((n) => n + 1);
       return;
     }
-    const m = dragMetrics(samples.current, target, 1);
+    const m = dragMetrics(samples.current, target, "°", 1);
     setStatus("ok");
-    setTimeout(() => p.onDone({ id: "rotate", score: m.score, tell: t.tRot(fmt(m.err, 1), m.reversals) }), OK_MS);
+    setTimeout(() => p.onDone({ id: "rotate", ...m }), OK_MS);
   };
 
   const x = (deg / 360) * maxX;

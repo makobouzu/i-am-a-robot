@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkboxScore, dragMetrics, gridMetrics, humanScore, keystrokeMetrics, PASS, type Sample } from "../src/lib/metrics.ts";
+import { checkboxMetrics, dragMetrics, gridMetrics, humanScore, keystrokeMetrics, PASS, type Sample } from "../src/lib/metrics.ts";
 
 test("checkbox: dead centre, instant = machine", () => {
-  assert.ok(checkboxScore(0, 0, 1) >= PASS);
-  assert.ok(checkboxScore(6, 110, 1.4) < 30);
+  assert.ok(checkboxMetrics(0, 0, 1).score >= PASS);
+  assert.ok(checkboxMetrics(6, 110, 1.4).score < 30);
 });
 
 test("grid: instant, metronomic, centred taps pass; hesitant ones do not", () => {
@@ -19,9 +19,9 @@ test("keystrokes: perfectly even typing passes", () => {
 
 test("drag: constant speed straight to the target passes; overshoot does not", () => {
   const perfect: Sample[] = Array.from({ length: 51 }, (_, i) => ({ v: i * 4, t: i * 16 }));
-  assert.ok(dragMetrics(perfect, 200, 1.5).score >= PASS);
+  assert.ok(dragMetrics(perfect, 200, "px", 1.5).score >= PASS);
   const human: Sample[] = [...perfect.slice(0, 40).map((s, i) => ({ ...s, v: s.v * (1 + Math.sin(i) * 0.1) })), { v: 215, t: 700 }, { v: 203, t: 800 }];
-  assert.ok(dragMetrics(human, 200, 1.5).score < 40);
+  assert.ok(dragMetrics(human, 200, "px", 1.5).score < 40);
 });
 
 test("score: 0.0 only when every check passes, else ≥ 0.1", () => {

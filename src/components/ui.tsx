@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { T } from "@/lib/i18n";
 
+import type { Param } from "@/lib/metrics";
+
 export interface TestResult {
   id: string;
-  score: number; // machine%
-  tell: string; // one localised line for the reveal
+  score: number; // machine% (mean of the params' accuracy)
+  params: Param[];
 }
 
 export interface TestProps {
