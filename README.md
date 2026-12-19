@@ -78,7 +78,7 @@ yarn typecheck
 
 ## デプロイ(Vercel)
 
-`main` にプッシュすると、Vercel のプロジェクト `i-am-a-robot` が自動でビルド・公開します。公開URLは https://iam-not-a-robot.vercel.app です。必須の環境変数はありません。
+`main` にプッシュすると、Vercel のプロジェクト `i-am-a-robot` が自動でビルド・公開します。公開URLは https://i-am-not-a-robot-jp.vercel.app です。必須の環境変数はありません。
 
 | 変数 | 必須 | 内容 |
 |---|---|---|
