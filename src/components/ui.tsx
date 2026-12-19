@@ -107,4 +107,4 @@ export function rng(seed: number) {
 }
 
 /** short pause, then hand over — the "✓ Correct" moment */
-export const OK_MS = 300;
+export const OK_MS = 650;
