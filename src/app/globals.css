@@ -159,18 +159,24 @@ a { color: var(--machine); }
 
 /* ---------------------------------------------------------------- reveal (fits one screen) */
 .reveal { width: min(400px, 100%); height: 100%; display: flex; flex-direction: column; gap: 8px; }
-.scoreRow { display: flex; align-items: flex-end; gap: 14px; flex: none; }
-.score small { display: block; font-size: 11px; color: var(--muted); }
-.score b { display: block; font-size: 60px; line-height: 0.95; font-weight: 500; color: var(--human); font-variant-numeric: tabular-nums; }
-.robot .score b { color: var(--machine); }
-.verdictText { display: grid; gap: 1px; padding-bottom: 4px; }
-.verdictText b { font-size: 15px; font-weight: 500; }
-.verdictText span { font-size: 13px; color: var(--human); }
+.figures { flex: none; display: grid; grid-template-columns: 1.05fr 1fr; gap: 8px; align-items: center; }
+.dialBox { display: grid; justify-items: center; gap: 2px; }
+.scoreDial { width: 100%; max-width: 210px; height: auto; display: block; overflow: visible; }
+.dialNum { font-size: 34px; font-weight: 500; fill: var(--human); font-variant-numeric: tabular-nums; }
+.robot .dialNum { fill: var(--machine); }
+.dialLabel { font-size: 9px; fill: var(--muted); }
+.dialEnd { font-size: 9px; fill: var(--muted); }
+.needle { animation: sweep 1.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes sweep { from { transform: rotate(var(--sweep)); } }
+.verdictText { display: grid; gap: 0; text-align: center; }
+.verdictText b { font-size: 14px; font-weight: 500; }
+.verdictText span { font-size: 12px; color: var(--human); }
 .robot .verdictText span { color: var(--machine); }
-.scale { flex: none; display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.scale i { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--machine), var(--human)); }
-.scale em { position: absolute; top: -5px; width: 3px; height: 14px; background: var(--fg); transform: translateX(-1px); animation: slidein 1.2s ease; }
-@keyframes slidein { from { left: 0; } }
+.radar { width: 100%; height: auto; display: block; overflow: visible; }
+.radarTitle { font-size: 10px; fill: var(--muted); }
+.radarLabel { font-size: 9.5px; fill: var(--fg); }
+.radarShape { transform-origin: 100px 100px; animation: grow2 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes grow2 { from { transform: scale(0); } }
 .scoreNote { margin: 0; flex: none; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
 .watched { margin: 2px 0 0; flex: none; font-size: 16px; font-weight: 700; }
 .stats { margin: -4px 0 0; flex: none; font-size: 11px; color: var(--muted); }
@@ -184,14 +190,12 @@ a { color: var(--machine); }
 .testHead span { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--human); }
 .robot .testHead span { color: var(--machine); }
 .test.skipped { opacity: 0.5; }
-.gauge { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
-.gauge small { font-size: 10px; color: var(--muted); }
-.gauge i { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--machine), #d9d9d9 50%, var(--human)); }
-.gauge em {
-  position: absolute; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #fff;
-  transform: translateX(-50%); box-shadow: 0 0 0 1px var(--fg); animation: slidein2 1s ease;
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.bar i {
+  position: absolute; inset: 0; border-radius: 3px; transform-origin: left; animation: fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--machine);
 }
-@keyframes slidein2 { from { left: 100%; } }
+@keyframes fill { from { transform: scaleX(0); } }
 .chips { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .chip { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 500; color: color-mix(in srgb, var(--machine) calc(var(--a) * 100%), var(--human)); }
 .chip .short { color: var(--muted); font-weight: 400; }
@@ -230,8 +234,8 @@ a { color: var(--machine); }
   .score b { font-size: 44px; }
   .reveal { gap: 6px; }
   .test { padding: 4px 9px 5px; gap: 2px; }
-  .gauge small { display: none; }
-  .gauge { grid-template-columns: 1fr; }
+  .figures { grid-template-columns: 1fr 0.9fr; }
+  .dialNum { font-size: 30px; }
   .actions button { min-height: 40px; }
 }
 @media (min-width: 760px) {

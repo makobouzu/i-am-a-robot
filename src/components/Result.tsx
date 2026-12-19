@@ -68,22 +68,15 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
 
   return (
     <section className={`reveal ${robot ? "robot" : "human"}`}>
-      <div className="scoreRow">
-        <div className="score">
-          <small>{t.scoreLabel}</small>
-          <b>{scoreTxt}</b>
+      <div className="figures">
+        <div className="dialBox">
+          <Dial score={score} label={t.scoreLabel} />
+          <div className="verdictText">
+            <b>{robot ? t.bot : t.human}</b>
+            <span>{robot ? t.welcome : t.denied}</span>
+          </div>
         </div>
-        <div className="verdictText">
-          <b>{robot ? t.bot : t.human}</b>
-          <span>{robot ? t.welcome : t.denied}</span>
-        </div>
-      </div>
-      <div className="scale" aria-hidden>
-        <span>0.0</span>
-        <i>
-          <em style={{ left: `${score * 100}%` }} />
-        </i>
-        <span>1.0</span>
+        <Radar values={rows.map((r) => r.r?.score ?? 0)} labels={t.radar} title={t.radarTitle} />
       </div>
       <p className="scoreNote">{t.scoreNote}</p>
 
@@ -102,12 +95,8 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
               <b>{row.name}</b>
               <span>{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
             </span>
-            <span className="gauge" aria-hidden>
-              <small>{t.gRobot}</small>
-              <i>
-                <em style={{ left: `${100 - (row.r?.score ?? 0)}%` }} />
-              </i>
-              <small>{t.gHuman}</small>
+            <span className="bar" aria-hidden style={{ ["--a" as string]: (row.r?.score ?? 0) / 100 }}>
+              <i style={{ transform: `scaleX(${(row.r?.score ?? 0) / 100})` }} />
             </span>
             {row.r && (
               <span className="chips">
@@ -150,7 +139,79 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   );
 }
 
-/** 1080×1350 PNG certificate: stamp, score and every measured parameter (drawn locally) */
+/** Speedometer-style dial for the 0.0–1.0 score: robot (blue) on the left, human (red) on the right. */
+function Dial({ score, label }: { score: number; label: string }) {
+  const R = 78, cx = 100, cy = 98;
+  const pt = (f: number, r = R) => {
+    const a = Math.PI * (1 - f);
+    return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+  };
+  const [x0, y0] = pt(0), [x1, y1] = pt(1);
+  const [nx, ny] = pt(score, R - 14);
+  const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
+  return (
+    <svg className="scoreDial" viewBox="0 0 200 152" role="img" aria-label={`${label}: ${score.toFixed(1)}`}>
+      <defs>
+        <linearGradient id="dialGrad" x1="0" x2="1">
+          <stop offset="0" stopColor="var(--machine)" />
+          <stop offset="0.5" stopColor="#c9c9d6" />
+          <stop offset="1" stopColor="var(--human)" />
+        </linearGradient>
+      </defs>
+      <path d={`M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke="url(#dialGrad)" strokeWidth="12" strokeLinecap="round" />
+      {ticks.map((f) => {
+        const [a, b] = pt(f, R + 10), [c, d] = pt(f, R + (Math.round(f * 10) % 5 === 0 ? 17 : 13));
+        return <line key={f} x1={a} y1={b} x2={c} y2={d} stroke="var(--muted)" strokeWidth={f === 0 || f === 0.5 || f === 1 ? 1.4 : 0.8} />;
+      })}
+      <text x={x0} y={cy + 16} textAnchor="middle" className="dialEnd">0.0</text>
+      <text x={x1} y={cy + 16} textAnchor="middle" className="dialEnd">1.0</text>
+      <g className="needle" style={{ transformOrigin: `${cx}px ${cy}px`, ["--sweep" as string]: `${-score * 180}deg` }}>
+        <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" />
+        <circle cx={cx} cy={cy} r="6" fill="var(--fg)" />
+      </g>
+      <text x={cx} y={cy + 36} textAnchor="middle" className="dialNum">{score.toFixed(1)}</text>
+      <text x={cx} y={cy + 50} textAnchor="middle" className="dialLabel">{label}</text>
+    </svg>
+  );
+}
+
+/** Pentagon chart of how robotic each check was (outer edge = 100% robot). */
+function Radar({ values, labels, title }: { values: number[]; labels: string[]; title: string }) {
+  const cx = 100, cy = 100, R = 58, n = values.length;
+  const pt = (i: number, f: number) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    return [cx + R * f * Math.cos(a), cy + R * f * Math.sin(a)];
+  };
+  const ring = (f: number) => values.map((_, i) => pt(i, f).join(",")).join(" ");
+  const shape = values.map((v, i) => pt(i, Math.max(0.03, v / 100)).join(",")).join(" ");
+  return (
+    <svg className="radar" viewBox="0 0 200 186" role="img" aria-label={title}>
+      <text x={cx} y={9} textAnchor="middle" className="radarTitle">{title}</text>
+      {[0.25, 0.5, 0.75, 1].map((f) => (
+        <polygon key={f} points={ring(f)} fill="none" stroke="var(--line)" strokeWidth={f === 1 ? 1.2 : 0.8} />
+      ))}
+      {values.map((_, i) => {
+        const [x, y] = pt(i, 1);
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--line)" strokeWidth="0.8" />;
+      })}
+      <polygon points={shape} fill="color-mix(in srgb, var(--machine) 22%, transparent)" stroke="var(--machine)" strokeWidth="1.8" strokeLinejoin="round" className="radarShape" />
+      {values.map((v, i) => {
+        const [x, y] = pt(i, Math.max(0.03, v / 100));
+        return <circle key={i} cx={x} cy={y} r="2.6" fill="var(--machine)" />;
+      })}
+      {labels.map((l, i) => {
+        const [x, y] = pt(i, 1.28);
+        return (
+          <text key={i} x={x} y={y + 3} textAnchor="middle" className="radarLabel">
+            {l}
+          </text>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** 1080×1350 PNG in the form of a printed certificate: guilloche border, serif heading, seal and signature line. */
 async function certificate(o: {
   t: T;
   scoreTxt: string;
@@ -160,83 +221,204 @@ async function certificate(o: {
   rows: { name: string; r?: TestResult }[];
   serial: string;
 }) {
+  const css = getComputedStyle(document.documentElement);
+  const serif = `${css.getPropertyValue("--font-serif").trim() || "Georgia"}, "Hiragino Mincho ProN", "Noto Serif CJK JP", serif`;
+  const sans = css.getPropertyValue("--font").trim() || "Roboto, Arial, sans-serif";
+  try {
+    await Promise.all([document.fonts.load(`700 40px ${serif}`), document.fonts.load(`italic 400 40px ${serif}`), document.fonts.load(`400 40px ${serif}`)]);
+  } catch {
+    /* fall back silently */
+  }
   await document.fonts?.ready;
-  const W = 1080, H = 1350, M = 88;
+  const W = 1080, H = 1350;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   const g = c.getContext("2d")!;
-  const font = getComputedStyle(document.documentElement).getPropertyValue("--font").trim() || "Roboto, Arial, sans-serif";
-  const ink = "#202124", dim = "#5f6368", line = "#dadce0", accent = o.robot ? "#1a73e8" : "#d93025";
-  const F = (w: number, px: number) => `${w} ${px}px ${font}`;
-
-  g.fillStyle = "#ffffff";
-  g.fillRect(0, 0, W, H);
-  g.strokeStyle = ink;
-  g.lineWidth = 2;
-  g.strokeRect(44, 44, W - 88, H - 88);
-
-  g.fillStyle = dim;
-  g.font = F(400, 24);
-  g.fillText(o.robot ? o.t.certTitleBot : o.t.certTitle, M, 132);
-  g.textAlign = "right";
-  g.fillText(`No. ${o.serial}  ·  ${new Date().toISOString().slice(0, 10)}`, W - M, 132);
-  g.textAlign = "left";
-  g.fillStyle = ink;
-  g.font = F(400, 60);
-  g.fillText("i am (not) a robot", M - 3, 214);
-
-  g.fillStyle = dim;
-  g.font = F(400, 24);
-  g.fillText(o.t.scoreLabel, M, 286);
-  g.fillStyle = ink;
-  g.font = F(400, 132);
-  g.fillText(o.scoreTxt, M - 6, 400);
-  g.font = F(500, 34);
-  g.fillText(o.robot ? o.t.bot : o.t.human, 400, 344);
-  g.fillStyle = accent;
-  g.font = F(400, 30);
-  g.fillText(o.robot ? o.t.welcome : o.t.denied, 400, 388);
-
-  g.fillStyle = ink;
-  g.font = F(400, 24);
-  g.fillText(o.t.certBody, M, 470, W - 2 * M);
-  let y = 534;
-  const colV = W - M;
-  for (const row of o.rows) {
-    g.strokeStyle = line;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(M, y - 34);
-    g.lineTo(W - M, y - 34);
-    g.stroke();
-    g.fillStyle = row.r ? ink : dim;
-    g.font = F(500, 26);
-    g.fillText(row.name, M, y);
-    g.textAlign = "right";
-    g.font = F(400, 24);
-    g.fillStyle = dim;
-    g.fillText(row.r ? o.t.robotPct(fmt(row.r.score, 0)) : o.t.skipped, colV, y);
+  const navy = "#1c2b4a", gold = "#a8874a", ink = "#22252b", dim = "#6b6f78";
+  const accent = o.robot ? "#1a73e8" : "#c5221f";
+  const S = (w: number, px: number, it = false) => `${it ? "italic " : ""}${w} ${px}px ${serif}`;
+  const N = (w: number, px: number) => `${w} ${px}px ${sans}`;
+  const center = (txt: string, y: number, font: string, color = ink, maxW = W - 240) => {
+    g.font = font;
+    g.fillStyle = color;
+    g.textAlign = "center";
+    g.fillText(txt, W / 2, y, maxW);
     g.textAlign = "left";
-    y += 34;
-    for (const pm of row.r?.params ?? []) {
-      g.fillStyle = dim;
-      g.font = F(400, 22);
-      g.fillText(o.t.params[pm.k], M, y, 560);
-      g.fillStyle = ink;
-      g.textAlign = "right";
-      g.fillText(show(pm), colV, y);
-      g.textAlign = "left";
-      y += 28;
+  };
+  const wrap = (txt: string, y: number, font: string, lh: number, maxW: number) => {
+    g.font = font;
+    const words = /\s/.test(txt) ? txt.split(" ") : Array.from(txt); // Japanese wraps by character
+    const sep = /\s/.test(txt) ? " " : "";
+    let line = "";
+    const lines: string[] = [];
+    for (const w of words) {
+      const test = line ? line + sep + w : w;
+      if (g.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = w;
+      } else line = test;
     }
-    y += 22;
-  }
+    if (line) lines.push(line);
+    lines.forEach((l, i) => center(l, y + i * lh, font, ink, maxW));
+    return y + lines.length * lh;
+  };
 
+  // paper
+  g.fillStyle = "#fbf8f1";
+  g.fillRect(0, 0, W, H);
+
+  // guilloche band between two frames
+  const ox = 44, oy = 44, ow = W - 88, oh = H - 88, band = 30;
+  g.strokeStyle = navy;
+  g.lineWidth = 3;
+  g.strokeRect(ox, oy, ow, oh);
+  g.lineWidth = 1;
+  g.strokeRect(ox + band, oy + band, ow - 2 * band, oh - 2 * band);
+  g.save();
+  g.beginPath();
+  g.rect(ox, oy, ow, oh);
+  g.rect(ox + band, oy + band, ow - 2 * band, oh - 2 * band);
+  g.clip("evenodd");
+  g.strokeStyle = "rgba(28, 43, 74, 0.55)";
+  g.lineWidth = 0.8;
+  const per = 2 * (ow + oh);
+  const along = (d: number): [number, number, number, number] => {
+    // point on the band's centre line and its inward normal
+    const m = band / 2;
+    if (d < ow) return [ox + d, oy + m, 0, 1];
+    if (d < ow + oh) return [ox + ow - m, oy + d - ow, -1, 0];
+    if (d < 2 * ow + oh) return [ox + ow - (d - ow - oh), oy + oh - m, 0, -1];
+    return [ox + m, oy + oh - (d - 2 * ow - oh), 1, 0];
+  };
+  for (let k = 0; k < 4; k++) {
+    g.beginPath();
+    for (let d = 0; d <= per; d += 2) {
+      const [x, y, nx, ny] = along(d);
+      const w = Math.sin((d / 18) + (k * Math.PI) / 2) * (band / 2 - 3);
+      if (d === 0) g.moveTo(x + nx * w, y + ny * w);
+      else g.lineTo(x + nx * w, y + ny * w);
+    }
+    g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = gold;
+  g.lineWidth = 1.5;
+  g.strokeRect(ox + band + 10, oy + band + 10, ow - 2 * band - 20, oh - 2 * band - 20);
+
+  // emblem
+  g.save();
+  g.translate(W / 2, 196);
+  g.strokeStyle = navy;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(0, 0, 40, 0, Math.PI * 2);
+  g.stroke();
+  g.lineWidth = 3;
+  g.strokeRect(-20, -14, 40, 32);
+  g.fillStyle = navy;
+  g.fillRect(-11, -4, 7, 7);
+  g.fillRect(4, -4, 7, 7);
+  g.fillRect(-10, 9, 20, 3);
+  g.fillRect(-1.5, -24, 3, 10);
+  g.restore();
+
+  // heading
+  center(o.t.certH1, 318, S(700, o.t.certH1.length > 12 ? 64 : 72), navy);
+  center(o.robot ? o.t.certH2Bot : o.t.certH2, 372, S(400, 34, true), navy);
+  g.strokeStyle = gold;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(W / 2 - 160, 400);
+  g.lineTo(W / 2 + 160, 400);
+  g.stroke();
+
+  let y = wrap(o.robot ? o.t.certifyBot : o.t.certify, 448, S(400, 27), 38, 760);
+
+  // score
+  y += 16;
+  center(o.t.scoreLabel, y, N(400, 22), dim);
+  center(o.scoreTxt, y + 104, S(700, 108), accent);
+  center(o.robot ? o.t.bot : o.t.human, y + 150, S(400, 28, true), ink);
+
+  // the measurements
+  y += 196;
+  const L = 200, R = W - 200;
+  g.strokeStyle = "rgba(28, 43, 74, 0.25)";
+  g.lineWidth = 1;
+  for (const row of o.rows) {
+    g.beginPath();
+    g.moveTo(L, y - 30);
+    g.lineTo(R, y - 30);
+    g.stroke();
+    g.font = S(700, 24);
+    g.fillStyle = row.r ? ink : dim;
+    g.fillText(row.name, L, y);
+    g.font = N(400, 18);
+    g.fillStyle = dim;
+    const detail = row.r ? row.r.params.map((p) => `${o.t.short[p.k]} ${show(p)}`).join("  ·  ") : o.t.skipped;
+    g.fillText(detail, L, y + 26, R - L - 150);
+    g.textAlign = "right";
+    g.font = S(700, 26);
+    g.fillStyle = row.r ? navy : dim;
+    g.fillText(row.r ? o.t.robotPct(fmt(row.r.score, 0)) : "—", R, y + 12);
+    g.textAlign = "left";
+    y += 62;
+  }
+  g.beginPath();
+  g.moveTo(L, y - 30);
+  g.lineTo(R, y - 30);
+  g.stroke();
+
+  // signature line and issuer
+  const sy = H - 196;
+  g.strokeStyle = ink;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(L, sy);
+  g.lineTo(L + 360, sy);
+  g.stroke();
+  g.font = S(400, 19, true);
   g.fillStyle = dim;
-  g.font = F(400, 20);
-  g.fillText(o.t.stats(o.stats.moves, o.stats.hesitations, fmt(o.stats.meanPause / 1000, 2)), M, H - 112, W - 2 * M);
-  g.fillText(o.url.replace(/^https?:\/\//, ""), M, H - 80);
-  g.textAlign = "right";
-  g.fillText("Not affiliated with any CAPTCHA provider.", W - M, H - 80);
+  g.fillText(o.t.issuer, L, sy + 30, 420);
+  g.font = N(400, 17);
+  g.fillText(`No. ${o.serial}  ·  ${new Date().toISOString().slice(0, 10)}`, L, sy + 58);
+
+  // seal
+  g.save();
+  g.translate(R - 74, sy + 18);
+  g.rotate(-0.18);
+  g.strokeStyle = accent;
+  g.fillStyle = accent;
+  g.globalAlpha = 0.88;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.arc(0, 0, 78, 0, Math.PI * 2);
+  g.stroke();
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(0, 0, 70, 0, Math.PI * 2);
+  g.stroke();
+  g.beginPath();
+  g.arc(0, 0, 46, 0, Math.PI * 2);
+  g.stroke();
+  const ring = `${o.robot ? o.t.sealBot : o.t.sealHuman} · i am (not) a robot · `;
+  g.font = N(700, 13);
+  const chars = Array.from(ring);
+  chars.forEach((ch, i) => {
+    g.save();
+    g.rotate((i / chars.length) * Math.PI * 2);
+    g.translate(0, -53);
+    g.textAlign = "center";
+    g.fillText(ch, 0, 0);
+    g.restore();
+  });
+  g.font = S(700, 34);
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(o.scoreTxt, 0, 2);
+  g.restore();
+
+  center(o.url.replace(/^https?:\/\//, ""), H - 92, N(400, 16), dim);
   return new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
 }

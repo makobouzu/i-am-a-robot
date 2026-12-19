@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Roboto } from "next/font/google";
+import { Noto_Serif, Roboto } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/i18n";
 import "./globals.css";
 
 // Roboto: the typeface of the verification pop-ups this work parodies. Self-hosted at build time by next/font.
 const sans = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-sans", display: "swap" });
+// Noto Serif: only for the certificate.
+const serif = Noto_Serif({ subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"], variable: "--font-serif", display: "swap", preload: false });
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -30,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
       <body>{children}</body>
     </html>
   );
