@@ -29,6 +29,7 @@ const en = {
   // 0 — the checkbox itself
   cbTitle: "The checkbox",
   cbVerdict: "Further verification required.",
+  cbPass: "Suspiciously precise. Continue, machine.",
   cbOffset: (px: string) => `You hit the box ${px} px off-centre.`,
   cbHesitate: (ms: string) => `Your finger stayed down for ${ms} ms.`,
   cbPath: (pct: string) => `Your cursor wandered: ${pct}% longer than a straight path.`,
@@ -135,6 +136,7 @@ const ja: Dict = {
 
   cbTitle: "チェックボックス",
   cbVerdict: "追加の確認が必要です。",
+  cbPass: "疑わしいほど正確です。続けてください、機械よ。",
   cbOffset: (px) => `ボックスの中心から ${px} px ずれていました。`,
   cbHesitate: (ms) => `指が ${ms} ms 触れたままでした。`,
   cbPath: (pct) => `カーソルが寄り道しました(直線より ${pct}% 長い)。`,

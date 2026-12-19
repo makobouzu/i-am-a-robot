@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DICT, SITE_TITLE, type Lang } from "@/lib/i18n";
-import { checkboxScore, fmt } from "@/lib/metrics";
+import { checkboxScore, fmt, PASS } from "@/lib/metrics";
 import { Verdict, type TestResult } from "./ui";
 import LineTest from "./tests/LineTest";
 import RandomTest from "./tests/RandomTest";
@@ -166,7 +166,7 @@ export default function App() {
             </div>
             {phase === "flagged" ? (
               <div className="flagged">
-                <p className="flagMsg">{t.cbVerdict}</p>
+                <p className={`flagMsg ${cbScore >= PASS ? "ok" : ""}`}>{cbScore >= PASS ? t.cbPass : t.cbVerdict}</p>
                 <Verdict t={t} score={cbScore} lines={cbLines} />
                 <button className="primary wide" onClick={begin}>
                   {t.begin} ⟶

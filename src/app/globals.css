@@ -96,6 +96,7 @@ a { color: var(--machine); }
 .cross { color: var(--human); font-size: 26px; font-weight: 700; line-height: 1; animation: pop 0.3s var(--ease); }
 @keyframes pop { from { transform: scale(0.3); opacity: 0; } }
 .flagged { display: grid; gap: 10px; animation: rise 0.35s var(--ease); }
+.flagMsg.ok { color: var(--machine); }
 .flagMsg { margin: 0; color: var(--human); font-family: var(--font-parody); letter-spacing: 0; font-size: 14px; }
 @keyframes rise { from { transform: translateY(10px); opacity: 0; } }
 
