@@ -9,6 +9,13 @@ import type { TestResult } from "./ui";
 const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
 
 const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.unit}`}`;
+/** one glyph per measured quantity: target · time · path · rhythm · correction · angle · speed */
+const GLYPH: Record<string, string> = {
+  offset: "◎", tileOffset: "◎", targetOffset: "◎",
+  hold: "◷", firstTap: "◷", firstKey: "◷",
+  detour: "↝", rhythm: "♩", keyJitter: "♩",
+  reversals: "↺", angleOffset: "∠", speed: "≈",
+};
 const ideal = (p: Param) => `0${p.unit === "×" ? "×" : ` ${p.unit}`}`;
 
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
@@ -22,6 +29,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const [copied, setCopied] = useState(false);
   const [cert, setCert] = useState<{ blob: Blob; url: string } | null>(null);
   const [certOpen, setCertOpen] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => () => { if (cert) URL.revokeObjectURL(cert.url); }, [cert]);
 
   const url = typeof window !== "undefined" ? window.location.origin : "";
@@ -91,31 +99,38 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
       <p className="stats">{t.stats(stats.moves, stats.hesitations, fmt(stats.meanPause / 1000, 2))}</p>
 
       <div className="report" aria-label={t.tellsTitle}>
-        <div className="reportHead">
-          <span>{t.tellsTitle}</span>
-          <span>
-            {t.you} → {t.ideal}
-          </span>
-        </div>
         {rows.map((row) => (
-          <div key={row.id} className={`test ${row.r ? "" : "skipped"}`}>
-            <div className="testHead">
+          <button
+            key={row.id}
+            className={`test ${row.r ? "" : "skipped"} ${open === row.id ? "open" : ""}`}
+            onClick={() => setOpen(open === row.id ? null : row.id)}
+            aria-expanded={open === row.id}
+          >
+            <span className="testHead">
               <b>{row.name}</b>
-              <span>{row.r ? `${fmt(row.r.score, 0)}%` : t.skipped}</span>
-            </div>
-            {row.r?.params.map((pm) => (
-              <div key={pm.k} className="param">
-                <span className="pl">{t.params[pm.k]}</span>
-                <span className="pv">
-                  {show(pm)} <i>→ {ideal(pm)}</i>
-                </span>
-                <span className="pb" aria-label={`${fmt(pm.acc, 0)}%`}>
-                  <em style={{ transform: `scaleX(${pm.acc / 100})` }} />
-                </span>
-              </div>
-            ))}
-          </div>
+              <span>{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
+            </span>
+            <span className="gauge" aria-hidden>
+              <small>{t.gRobot}</small>
+              <i>
+                <em style={{ left: `${100 - (row.r?.score ?? 0)}%` }} />
+              </i>
+              <small>{t.gHuman}</small>
+            </span>
+            {row.r && (
+              <span className="chips">
+                {row.r.params.map((pm) => (
+                  <span key={pm.k} className="chip" style={{ ["--a" as string]: pm.acc / 100 }} title={t.params[pm.k]}>
+                    <span className="glyph">{GLYPH[pm.k]}</span>
+                    {open === row.id && <span className="full">{t.params[pm.k]}</span>}
+                    <span className="val">{show(pm)}</span>
+                  </span>
+                ))}
+              </span>
+            )}
+          </button>
         ))}
+        <p className="reportHint">{t.tapHint}</p>
       </div>
 
       <div className="actions">

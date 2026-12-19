@@ -199,23 +199,31 @@ a { color: var(--machine); }
 .scale i { position: relative; flex: 1; height: 4px; background: linear-gradient(90deg, var(--machine), var(--human)); }
 .scale em { position: absolute; top: -5px; width: 3px; height: 14px; background: var(--fg); transform: translateX(-1px); animation: slidein 1.2s var(--ease); }
 @keyframes slidein { from { left: 0; } }
+.gauge em { animation-name: slidein2; }
+@keyframes slidein2 { from { left: 100%; } }
 .scoreNote { margin: 0; flex: none; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
 .watched { margin: 4px 0 0; flex: none; font-family: var(--font-parody); font-size: 17px; letter-spacing: 0; font-weight: 700; }
 .stats { margin: 0; flex: none; font-size: 10px; color: var(--muted); letter-spacing: 0.04em; }
-.report { flex: 1; min-height: 0; overflow: auto; background: var(--card); border: 1px solid var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.reportHead { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; }
-.test { display: grid; gap: 2px; }
-.testHead { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 2px; font-size: 11px; }
-.testHead span { font-variant-numeric: tabular-nums; color: var(--human); font-weight: 600; }
+.report { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.test {
+  display: grid; gap: 4px; text-align: left; width: 100%; padding: 7px 10px 8px; background: var(--card); border: 1px solid var(--line);
+}
+.test.open { border-color: var(--fg); }
+.testHead { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+.testHead span { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; color: var(--human); }
 .robot .testHead span { color: var(--machine); }
-.test.skipped .testHead, .test.skipped .testHead span { color: var(--muted); }
-.param { display: grid; grid-template-columns: 1fr auto 56px; gap: 8px; align-items: center; font-size: 10px; line-height: 1.35; }
-.param .pl { color: var(--fg); min-width: 0; }
-.param .pv { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.param .pv i { font-style: normal; color: var(--muted); }
-.param .pb { height: 5px; background: var(--line); position: relative; }
-.param .pb em { position: absolute; inset: 0; background: var(--human); transform-origin: left; animation: grow 0.9s var(--ease); }
-.robot .param .pb em { background: var(--machine); }
+.test.skipped { opacity: 0.5; }
+.gauge { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
+.gauge small { font-size: 8px; letter-spacing: 0.14em; color: var(--muted); }
+.gauge i { position: relative; height: 4px; background: linear-gradient(90deg, var(--machine), #d9d9d9 50%, var(--human)); }
+.gauge em { position: absolute; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; transform: translateX(-50%); box-shadow: 0 0 0 1px var(--fg); animation: slidein 1s var(--ease); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: baseline; gap: 4px; color: color-mix(in srgb, var(--machine) calc(var(--a) * 100%), var(--human)); }
+.chip .glyph { font-size: 12px; }
+.chip .full { color: var(--fg); }
+.test.open .chips { flex-direction: column; gap: 3px; }
+.test.open .chip { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; }
+.reportHint { margin: 0; font-size: 9px; color: var(--muted); line-height: 1.5; }
 @keyframes grow { from { transform: scaleX(0); } }
 .actions { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .actions button { padding: 0 4px; letter-spacing: 0.08em; font-size: 10px; min-height: 42px; }
@@ -250,7 +258,6 @@ a { color: var(--machine); }
   .frameHead p { font-size: 12px; }
   .score b { font-size: 48px; }
   .scoreNote { display: none; }
-  .param { font-size: 9.5px; }
   .typed span { height: 34px; }
 }
 
