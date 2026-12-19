@@ -21,7 +21,6 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const [copied, setCopied] = useState(false);
   const [cert, setCert] = useState<{ blob: Blob; url: string } | null>(null);
   const [certOpen, setCertOpen] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => () => { if (cert) URL.revokeObjectURL(cert.url); }, [cert]);
 
   const url = typeof window !== "undefined" ? window.location.origin : "";
@@ -85,32 +84,24 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
 
       <div className="report" aria-label={t.tellsTitle}>
         {rows.map((row) => (
-          <button
-            key={row.id}
-            className={`test ${row.r ? "" : "skipped"} ${open === row.id ? "open" : ""}`}
-            onClick={() => setOpen(open === row.id ? null : row.id)}
-            aria-expanded={open === row.id}
-          >
-            <span className="testHead">
-              <b>{row.name}</b>
-              <span>{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
-            </span>
+          <div key={row.id} className={`test ${row.r ? "" : "skipped"}`}>
+            <b className="testName">{row.name}</b>
             <span className="bar" aria-hidden style={{ ["--a" as string]: (row.r?.score ?? 0) / 100 }}>
               <i style={{ transform: `scaleX(${(row.r?.score ?? 0) / 100})` }} />
             </span>
+            <span className="testPct">{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
             {row.r && (
               <span className="chips">
                 {row.r.params.map((pm) => (
                   <span key={pm.k} className="chip" style={{ ["--a" as string]: pm.acc / 100 }} title={t.params[pm.k]}>
-                    <span className="short">{open === row.id ? t.params[pm.k] : t.short[pm.k]}:</span>
+                    <span className="short">{t.short[pm.k]}:</span>
                     <span className="val">{show(pm)}</span>
                   </span>
                 ))}
               </span>
             )}
-          </button>
+          </div>
         ))}
-        <p className="reportHint">{t.tapHint}</p>
       </div>
 
       <div className="actions">

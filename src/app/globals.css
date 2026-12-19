@@ -161,7 +161,7 @@ a { color: var(--machine); }
 .reveal { width: min(400px, 100%); height: 100%; display: flex; flex-direction: column; gap: 8px; }
 .figures { flex: none; display: grid; grid-template-columns: 1.05fr 1fr; gap: 8px; align-items: center; }
 .dialBox { display: grid; justify-items: center; gap: 2px; }
-.scoreDial { width: 100%; max-width: 210px; height: auto; display: block; overflow: visible; }
+.scoreDial { width: 100%; max-width: min(210px, 30dvh); height: auto; display: block; overflow: visible; }
 .dialNum { font-size: 34px; font-weight: 500; fill: var(--human); font-variant-numeric: tabular-nums; }
 .robot .dialNum { fill: var(--machine); }
 .dialLabel { font-size: 9px; fill: var(--muted); }
@@ -172,7 +172,7 @@ a { color: var(--machine); }
 .verdictText b { font-size: 14px; font-weight: 500; }
 .verdictText span { font-size: 12px; color: var(--human); }
 .robot .verdictText span { color: var(--machine); }
-.radar { width: 100%; height: auto; display: block; overflow: visible; }
+.radar { width: 100%; max-width: min(220px, 31dvh); margin: 0 auto; height: auto; display: block; overflow: visible; }
 .radarTitle { font-size: 10px; fill: var(--muted); }
 .radarLabel { font-size: 9.5px; fill: var(--fg); }
 .radarShape { transform-origin: 100px 100px; animation: grow2 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -180,15 +180,14 @@ a { color: var(--machine); }
 .scoreNote { margin: 0; flex: none; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
 .watched { margin: 2px 0 0; flex: none; font-size: 16px; font-weight: 700; }
 .stats { margin: -4px 0 0; flex: none; font-size: 11px; color: var(--muted); }
-.report { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 5px; }
+.report { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; }
 .test {
-  display: grid; gap: 3px; text-align: left; width: 100%; padding: 6px 10px 7px; background: var(--card); border: 1px solid var(--line); border-radius: 4px;
+  flex: none; display: grid; grid-template-columns: var(--nameW, 6.2em) 1fr auto; align-items: center; column-gap: 8px; row-gap: 2px;
+  padding: 5px 10px 6px; background: var(--card); border: 1px solid var(--line); border-radius: 4px;
 }
-.test.open { border-color: var(--fg); }
-.testHead { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
-.testHead b { font-weight: 500; }
-.testHead span { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--human); }
-.robot .testHead span { color: var(--machine); }
+.testName { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.testPct { font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 700; color: var(--human); text-align: right; min-width: 5.8em; }
+.robot .testPct { color: var(--machine); }
 .test.skipped { opacity: 0.5; }
 .bar { position: relative; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
 .bar i {
@@ -196,13 +195,9 @@ a { color: var(--machine); }
   background: var(--machine);
 }
 @keyframes fill { from { transform: scaleX(0); } }
-.chips { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .chip { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 500; color: color-mix(in srgb, var(--machine) calc(var(--a) * 100%), var(--human)); }
 .chip .short { color: var(--muted); font-weight: 400; }
-.test.open .chips { flex-direction: column; gap: 1px; }
-.test.open .chip { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
-.test.open .chip .short { color: var(--fg); }
-.reportHint { margin: 0; font-size: 10.5px; color: var(--muted); }
 .actions { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .actions button { padding: 0 6px; }
 
@@ -226,17 +221,24 @@ a { color: var(--machine); }
 .about .credits { font-size: 13px; color: var(--muted); line-height: 1.6; }
 
 @media (max-height: 760px) {
-  .scoreNote, .reportHint { display: none; }
-}
+  .scoreNote { display: none; }
 @media (max-height: 700px) {
   .frameHead { padding: 10px 12px; }
   .frameHead h2 { font-size: 19px; }
   .score b { font-size: 44px; }
   .reveal { gap: 6px; }
-  .test { padding: 4px 9px 5px; gap: 2px; }
+  .test { padding: 4px 9px 5px; }
+  .stats { display: none; }
   .figures { grid-template-columns: 1fr 0.9fr; }
   .dialNum { font-size: 30px; }
   .actions button { min-height: 40px; }
+}
+@media (max-height: 620px) {
+  .scoreDial { max-width: 25dvh; }
+  .radar { max-width: 27dvh; }
+  .watched { font-size: 14px; }
+  .test { padding: 3px 9px 4px; row-gap: 1px; }
+  .reveal { gap: 5px; }
 }
 @media (min-width: 760px) {
   .app { padding-left: 28px; padding-right: 28px; }
@@ -244,3 +246,4 @@ a { color: var(--machine); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+:lang(ja) .test { --nameW: 8.2em; }

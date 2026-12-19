@@ -53,7 +53,6 @@ const en = {
   radar: ["Checkbox", "Grid", "Text", "Slider", "Rotate"],
   robotPct: (p: string) => `${p}% robot`,
   gRobot: "Robot",
-  tapHint: "Tap a row for details.",
   short: {
     offset: "centre", hold: "hold", detour: "detour",
     firstTap: "wait", rhythm: "rhythm", tileOffset: "centre",
@@ -158,7 +157,6 @@ const ja: Dict = {
   radar: ["チェック", "画像", "文字", "スライダー", "回転"],
   robotPct: (p) => `ロボット度 ${p}%`,
   gRobot: "ロボット",
-  tapHint: "タップで詳細を表示します。",
   short: {
     offset: "中心", hold: "押下", detour: "寄り道",
     firstTap: "待ち", rhythm: "リズム", tileOffset: "中心",
