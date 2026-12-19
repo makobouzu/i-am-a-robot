@@ -1,23 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Roboto, Roboto_Mono } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/i18n";
 import "./globals.css";
 
-// Self-hosted (SIL Open Font License 1.1) — same family as VOICE | NOISE, no request to Google Fonts.
-const display = localFont({
-  src: "./fonts/major-mono-display-latin-400-normal.woff2",
-  weight: "400",
-  variable: "--font-display",
-  display: "swap",
-});
-const mono = localFont({
-  src: [
-    { path: "./fonts/jetbrains-mono-latin-400-normal.woff2", weight: "400" },
-    { path: "./fonts/jetbrains-mono-latin-600-normal.woff2", weight: "600" },
-  ],
-  variable: "--font-mono",
-  display: "swap",
-});
+// Roboto: the typeface of the verification pop-ups this work parodies.
+// Roboto Mono: forms, readings and the certificate. Both self-hosted at build time by next/font.
+const sans = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-sans", display: "swap" });
+const mono = Roboto_Mono({ subsets: ["latin"], weight: ["300", "400", "600"], variable: "--font-mono", display: "swap" });
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -43,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );
