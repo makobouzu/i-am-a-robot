@@ -219,10 +219,10 @@ a { color: var(--machine); }
 .gauge em { position: absolute; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; transform: translateX(-50%); box-shadow: 0 0 0 1px var(--fg); animation: slidein 1s var(--ease); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; font-variant-numeric: tabular-nums; }
 .chip { display: inline-flex; align-items: baseline; gap: 4px; color: color-mix(in srgb, var(--machine) calc(var(--a) * 100%), var(--human)); }
-.chip .glyph { font-size: 12px; }
-.chip .full { color: var(--fg); }
+.chip .short { color: var(--muted); }
+.test.open .chip .short { color: var(--fg); }
 .test.open .chips { flex-direction: column; gap: 3px; }
-.test.open .chip { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; }
+.test.open .chip { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
 .reportHint { margin: 0; font-size: 9px; color: var(--muted); line-height: 1.5; }
 @keyframes grow { from { transform: scaleX(0); } }
 .actions { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

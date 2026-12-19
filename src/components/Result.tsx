@@ -9,13 +9,6 @@ import type { TestResult } from "./ui";
 const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
 
 const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.unit}`}`;
-/** one glyph per measured quantity: target · time · path · rhythm · correction · angle · speed */
-const GLYPH: Record<string, string> = {
-  offset: "◎", tileOffset: "◎", targetOffset: "◎",
-  hold: "◷", firstTap: "◷", firstKey: "◷",
-  detour: "↝", rhythm: "♩", keyJitter: "♩",
-  reversals: "↺", angleOffset: "∠", speed: "≈",
-};
 const ideal = (p: Param) => `0${p.unit === "×" ? "×" : ` ${p.unit}`}`;
 
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
@@ -121,8 +114,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
               <span className="chips">
                 {row.r.params.map((pm) => (
                   <span key={pm.k} className="chip" style={{ ["--a" as string]: pm.acc / 100 }} title={t.params[pm.k]}>
-                    <span className="glyph">{GLYPH[pm.k]}</span>
-                    {open === row.id && <span className="full">{t.params[pm.k]}</span>}
+                    <span className="short">{open === row.id ? t.params[pm.k] : t.short[pm.k]}:</span>
                     <span className="val">{show(pm)}</span>
                   </span>
                 ))}
