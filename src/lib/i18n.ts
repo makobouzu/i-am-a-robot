@@ -101,6 +101,7 @@ const en = {
 
   aboutTitle: "About the work",
   creditTitle: "Credits",
+  openTab: "Open in a new tab",
   ahctpac: "CAPTCHA spelled backwards. A fictional authority that, instead of telling computers from humans, certifies the humans who tried to pass as computers.",
   statement: [
     "The “I’m not a robot” checkbox is the most frequent proof of humanity on today’s web. Yet the decision rests less on the tick itself than on the behavioural data collected behind it: cursor trajectories, dwell time before a click, the variance of keystroke intervals. Increasingly no puzzle is shown at all, and each visit is simply estimated as a score between 0.0 and 1.0. What counts as human is defined by a statistical classifier.",
@@ -207,6 +208,7 @@ const ja: Dict = {
 
   aboutTitle: "作品について",
   creditTitle: "クレジット",
+  openTab: "新しいタブで開く",
   ahctpac: "CAPTCHAを逆から綴った名前。コンピュータと人間を見分けるのではなく、コンピュータのフリをしようとした人間を認定する、架空の認証局。",
   statement: [
     "「私はロボットではありません」というチェックボックスは、今日のWebにおいて最も頻繁に行われる人間性の証明である。しかし実際の判定はチェックそのものではなく、その背後で取得される行動データ、すなわちカーソルの軌跡、クリック直前の停留時間、打鍵間隔のゆらぎなどに基づいている。近年ではパズルすら提示せず、各アクセスを0.0から1.0のスコアとして推定する手法が主流となりつつある。ここで人間であるか否かを定義しているのは、統計的な分類器の側である。",

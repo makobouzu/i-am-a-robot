@@ -19,6 +19,15 @@ type Phase = "intro" | "checking" | "flagged" | "test" | "judging" | "result";
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("en");
+  const [embedded, setEmbedded] = useState(false);
+  useEffect(() => {
+    // shown inside an <iframe> (e.g. the artist's portfolio): offer the full-size page in its own tab
+    try {
+      setEmbedded(window.self !== window.top);
+    } catch {
+      setEmbedded(true);
+    }
+  }, []);
   const t = DICT[lang];
   const [phase, setPhase] = useState<Phase>("intro");
   const [idx, setIdx] = useState(0);
@@ -135,6 +144,11 @@ export default function App() {
             {t.langLabel}
           </button>
           <button onClick={() => setAbout(true)}>{t.about}</button>
+          {embedded && (
+            <a className="openTab" href="/" target="_blank" rel="noopener" aria-label={t.openTab} title={t.openTab}>
+              ↗
+            </a>
+          )}
         </nav>
       </header>
 
