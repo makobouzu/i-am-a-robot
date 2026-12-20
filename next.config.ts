@@ -5,7 +5,8 @@ import type { NextConfig } from "next";
  * EMBED_ALLOWED_ORIGINS: space-separated origins allowed to embed this site in an <iframe>
  *   (e.g. "https://www.mako-bouzu.com"). Unset = no site may embed it.
  */
-const origins = (process.env.EMBED_ALLOWED_ORIGINS ?? "").split(/[\s,]+/).filter(Boolean);
+// The artist's portfolio may always embed the work; EMBED_ALLOWED_ORIGINS adds more.
+const origins = ["https://www.mako-bouzu.com", "https://mako-bouzu.com", ...(process.env.EMBED_ALLOWED_ORIGINS ?? "").split(/[\s,]+/).filter(Boolean)];
 const frameAncestors = origins.length ? `'self' ${origins.join(" ")}` : "'self'";
 
 // The app makes no network requests after load: no analytics, no API, no third-party scripts.
