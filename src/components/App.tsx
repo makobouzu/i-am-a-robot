@@ -213,6 +213,8 @@ export default function App() {
                   Makoto Amano
                 </a>
               </dd>
+              <dt>AHCTPAC</dt>
+              <dd>{t.ahctpac}</dd>
             </dl>
             <p className="credits">{t.credits}</p>
           </div>

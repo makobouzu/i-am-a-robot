@@ -218,6 +218,7 @@ a { color: var(--machine); }
 .about .creditList { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0 0 16px; font-size: 16px; line-height: 24px; }
 .about .creditList dt { color: var(--muted); }
 .about .creditList dd { margin: 0; }
+@media (max-width: 559px) { .about .creditList { grid-template-columns: minmax(0, 1fr); gap: 0; } .about .creditList dd { margin-bottom: 8px; } }
 .about .creditList a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .about .credits { font-size: 12px; color: var(--muted); line-height: 16px; }
 
