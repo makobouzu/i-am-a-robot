@@ -1,1 +1,1 @@
-i am (not) a robot — a verification checkbox labelled 'I am a robot' on a white page.
+i am (not) a robot — a checkbox labelled 'I am a robot' under the title, with the AHCTPAC robot logo.

@@ -8,18 +8,33 @@ const sans = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variabl
 // Noto Serif: only for the certificate.
 const serif = Noto_Serif({ subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"], variable: "--font-serif", display: "swap", preload: false });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+// the public address of the work (used for absolute OGP and canonical URLs)
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://i-am-not-a-robot-jp.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  applicationName: SITE_TITLE,
+  authors: [{ name: "Makoto Amano", url: "https://www.mako-bouzu.com" }],
+  creator: "Makoto Amano",
+  publisher: "Makoto Amano",
+  keywords: ["CAPTCHA", "bot detection", "media art", "web art", "Makoto Amano"],
+  category: "art",
   alternates: { canonical: "/" },
-  openGraph: { title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/", type: "website", siteName: SITE_TITLE, locale: "en_US" },
+  robots: { index: true, follow: true },
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    type: "website",
+    siteName: SITE_TITLE,
+    locale: "en_US",
+    alternateLocale: ["ja_JP"],
+  },
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
   appleWebApp: { capable: true, title: SITE_TITLE, statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

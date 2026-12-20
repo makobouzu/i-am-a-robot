@@ -3,7 +3,7 @@ export type Lang = "en" | "ja";
 export const SITE_TITLE = "i am (not) a robot";
 /** ≤ 200 chars — X / social cards */
 export const SITE_DESCRIPTION =
-  "The checks you pass every day, turned inside out. Act like a robot on purpose, and find out what gives you away as human.";
+  "Bot detection quietly estimates whether we are human from how we move. This work inverts the test and asks you to behave as a robot.";
 
 const en = {
   lead: "Prove you are a robot.",
