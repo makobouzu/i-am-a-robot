@@ -145,7 +145,7 @@ const ja: Dict = {
   checking: "確認中…",
   cbNext: "追加の確認が必要です。",
 
-  gridTitle: (what) => `${what}の画像をすべて選択してください`,
+  gridTitle: (what) => `${what}の画像を\nすべて選択してください`,
   gridHint: "なくなったら「確認」を押してください。",
   tipLabel: "Tips",
   tips: [
@@ -157,14 +157,14 @@ const ja: Dict = {
   ],
   things: { light: "信号機", bike: "自転車", car: "車" },
 
-  textTitle: "表示されている文字を入力してください",
+  textTitle: "表示されている文字を\n入力してください",
   textHint: "大文字・小文字は区別しません。",
   textPlaceholder: "ここに入力",
 
-  slideTitle: "スライドしてパズルを完成させてください",
+  slideTitle: "スライドして\nパズルを完成させてください",
   slideHint: "スライダーを動かしてピースをはめてください。",
 
-  rotTitle: "画像をまっすぐに回転させてください",
+  rotTitle: "画像をまっすぐに\n回転させてください",
   rotHint: "まっすぐ立つまでスライダーを動かしてください。",
 
   judging: "スコアを計算しています…",
