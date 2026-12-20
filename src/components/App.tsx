@@ -28,6 +28,15 @@ export default function App() {
       setEmbedded(true);
     }
   }, []);
+  // a small embed (a portfolio thumbnail such as 280×360) shows a poster with a link to the full work instead
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (!embedded) return;
+    const fit = () => setCompact(window.innerWidth < 480 || window.innerHeight < 560);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [embedded]);
   const t = DICT[lang];
   const [phase, setPhase] = useState<Phase>("intro");
   const [idx, setIdx] = useState(0);
@@ -132,6 +141,20 @@ export default function App() {
 
   const Test = TESTS[idx];
   const onLanding = phase === "intro" || phase === "checking" || phase === "flagged";
+
+  if (compact)
+    return (
+      <div className="embedPoster hero">
+        <h1>
+          i am <span>(not)</span> a robot
+        </h1>
+        <p className="lead">{t.lead}</p>
+        <a className="embedOpen" href="/" target="_blank" rel="noopener">
+          <span className="box" aria-hidden />
+          {t.openTab} ↗
+        </a>
+      </div>
+    );
 
   return (
     <div className={`app phase-${phase}`}>
