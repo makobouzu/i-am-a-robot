@@ -25,13 +25,13 @@ const en = {
 
   gridTitle: (what: string) => `Select all images with ${what}`,
   gridHint: "Click verify once there are none left.",
-  tipLabel: "To pass as a robot",
+  tipLabel: "Robot tip:",
   tips: [
-    "Go straight to the exact centre of the box and click without holding.",
-    "Start at once. Move in straight lines, hit the centre of each tile, at an even beat.",
-    "Start typing at once, at a perfectly steady rhythm, holding every key for the same time. No deleting.",
-    "One constant speed, straight to the slot. Stop exactly there and never go back.",
-    "Turn at one constant speed and stop exactly upright. No corrections.",
+    "Straight to the centre. Click, release.",
+    "No hesitation. Centres only, even beat.",
+    "Type at once, steady beat. No deleting.",
+    "Constant speed. Stop dead on target.",
+    "Constant speed. Stop exactly upright.",
   ],
   things: { light: "traffic lights", bike: "bicycles", car: "cars" } as Record<string, string>,
 
@@ -147,13 +147,13 @@ const ja: Dict = {
 
   gridTitle: (what) => `${what}の画像をすべて選択してください`,
   gridHint: "なくなったら「確認」を押してください。",
-  tipLabel: "ロボットになりきるには",
+  tipLabel: "ロボットなら:",
   tips: [
-    "まっすぐボックスの真ん中へ。押したらすぐ離す。",
-    "迷わずすぐ始める。まっすぐ動かし、マスの真ん中を、一定のリズムで押す。",
-    "すぐ打ち始め、完全に一定のリズムで、どのキーも同じ長さだけ押す。消さない。",
-    "一定の速さでまっすぐ目標へ。ぴったり止めて、戻さない。",
-    "一定の速さで回し、ぴったりまっすぐで止める。修正しない。",
+    "まっすぐ中心へ。すぐ離す。",
+    "迷わず、中心を、一定のリズムで。",
+    "すぐ、一定のリズムで。消さない。",
+    "一定の速さで、ぴったり止める。",
+    "一定の速さで、まっすぐで止める。",
   ],
   things: { light: "信号機", bike: "自転車", car: "車" },
 
