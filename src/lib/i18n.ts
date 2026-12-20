@@ -3,7 +3,7 @@ export type Lang = "en" | "ja";
 export const SITE_TITLE = "i am (not) a robot";
 /** ≤ 200 chars — X / social cards */
 export const SITE_DESCRIPTION =
-  "The checks you pass every day, with one change: this time, prove you are a robot.";
+  "The checks you pass every day, turned inside out. Act like a robot on purpose, and find out what gives you away as human.";
 
 const en = {
   lead: "Prove you are a robot.",
@@ -101,9 +101,9 @@ const en = {
 
   aboutTitle: "About the work",
   statement: [
-    "We tick “I’m not a robot” every day. But the checkbox is mostly theatre. Behind it, bot detection watches how we move: the path of the cursor, the pause before a click, the rhythm of our keys. Increasingly it needs no puzzle at all and scores every visit, invisibly, from 0.0 to 1.0.",
-    "i am (not) a robot hands you the familiar puzzles and asks you to pass as a robot. The answers are easy. What is scored is everything else: the tremor, the hesitation, the overshoot, the uneven beat.",
-    "Trying to act like a machine is the most human thing you can do here. The noise you cannot erase is what the system reads as you.",
+    "We tick “I’m not a robot” every day. Behind the checkbox, bot detection quietly watches how we move — the path of the cursor, the pause before a click, the rhythm of our keys — and scores every visit between 0.0 and 1.0. It is the machine that decides who is human.",
+    "i am (not) a robot turns the test inside out. Faced with the familiar puzzles, you are asked to pass as a robot: draw straight lines, keep an even beat, never hesitate. The answers are easy. What is scored is everything else.",
+    "The harder you try to become a machine, the more the tremor, the overshoot and the uneven rhythm give you away. By acting like a robot on purpose, the work draws out the traces that make you human. When being human is judged by a machine, what is left of us that it cannot read?",
   ],
   credits: "Everything is measured in your browser. Nothing is recorded on a server or sent anywhere; key values are never stored, only their timing. Not affiliated with any CAPTCHA provider.",
 };
@@ -205,9 +205,9 @@ const ja: Dict = {
 
   aboutTitle: "作品について",
   statement: [
-    "私たちは毎日のように「私はロボットではありません」にチェックを入れています。しかしそのチェックボックスは、半ば演出にすぎません。その裏でボット検出は、カーソルの軌跡、クリック前の間、キーを打つリズムといった、私たちの動き方を見ています。最近ではパズルさえ出さずに、すべての訪問を0.0から1.0で、見えないまま採点しています。",
-    "『i am (not) a robot』は、見慣れたパズルを差し出し、ロボットのフリをして通過するよう求めます。答えは簡単です。採点されるのは、それ以外のすべてです。震え、ためらい、行き過ぎ、不揃いなリズム。",
-    "機械のように振る舞おうとすることこそが、ここで最も人間らしい行為です。消せないノイズこそ、システムがあなたとして読み取っているものなのです。",
+    "私たちは毎日のように「私はロボットではありません」にチェックを入れている。そのチェックボックスの裏で、ボット検出はカーソルの軌跡、クリック前の間、キーを打つリズムといった私たちの振る舞いを見ており、訪問のたびに0.0から1.0で採点している。人間かどうかを判定しているのは、機械の側である。",
+    "本作品は、このテストを裏返す。見慣れたパズルを前に、鑑賞者はあえてロボットとして振る舞うことを求められる。まっすぐな線、均一なリズム、ためらいのない操作。答えは簡単だが、採点されるのはそれ以外のすべてである。",
+    "機械になりきろうとするほど、消しきれない手の震えや行き過ぎ、不揃いなリズムが浮かび上がる。ロボット的な振る舞いをあえて演じることで、自分が人間であることをあぶり出していく。人間らしさの判定を機械に委ねたとき、私たちに残るものは何だろうか。",
   ],
   credits: "計測はすべてブラウザ内で行います。サーバーへの記録や送信は一切しません。キー入力は内容を保存せず、タイミングだけを使います。特定のCAPTCHAサービスとは関係ありません。",
 };
