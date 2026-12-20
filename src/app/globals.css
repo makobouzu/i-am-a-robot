@@ -218,6 +218,12 @@ a { color: var(--machine); }
 
 @media (max-height: 760px) {
   .scoreNote { display: none; }
+}
+@media (max-height: 720px) {
+  .scoreDial { max-width: 19dvh; }
+  .radar { max-width: 21dvh; }
+  .figures { gap: 0; }
+}
 @media (max-height: 700px) {
   .frameHead { padding: 8px 16px; }
   .frameHead h2 { font-size: 20px; line-height: 32px; }
@@ -230,8 +236,9 @@ a { color: var(--machine); }
   .actions button { min-height: 40px; }
 }
 @media (max-height: 620px) {
-  .scoreDial { max-width: 20dvh; }
-  .radar { max-width: 22dvh; }
+  .scoreDial { max-width: 16dvh; }
+  .radar { max-width: 18dvh; }
+  .verdictText b { font-size: 14px; line-height: 16px; }
   .watched { font-size: 16px; line-height: 24px; }
   .test { padding: 8px 8px 8px; row-gap: 0; }
   .reveal { gap: 8px; }
