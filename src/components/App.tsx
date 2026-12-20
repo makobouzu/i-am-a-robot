@@ -205,13 +205,16 @@ export default function App() {
             {t.statement.map((s, i) => (
               <p key={i}>{s}</p>
             ))}
+            <h4 className="creditHead">{t.creditTitle}</h4>
+            <dl className="creditList">
+              <dt>Concept &amp; Development</dt>
+              <dd>
+                <a href="https://www.mako-bouzu.com" target="_blank" rel="noopener noreferrer">
+                  Makoto Amano
+                </a>
+              </dd>
+            </dl>
             <p className="credits">{t.credits}</p>
-            <p className="credits">
-              Concept &amp; development:{" "}
-              <a href="https://www.mako-bouzu.com" target="_blank" rel="noopener noreferrer">
-                Makoto Amano
-              </a>
-            </p>
           </div>
         </div>
       )}
