@@ -147,7 +147,7 @@ const ja: Dict = {
 
   gridTitle: (what) => `${what}の画像をすべて選択してください`,
   gridHint: "なくなったら「確認」を押してください。",
-  tipLabel: "ロボットなら:",
+  tipLabel: "ヒント",
   tips: [
     "まっすぐ中心へ。すぐ離す。",
     "迷わず、中心を、一定のリズムで。",
