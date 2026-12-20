@@ -1,13 +1,61 @@
 {
-  "brand": null,
+  "brand": "/brand/logo.svg",
   "photos": {
-    "light": [],
-    "bike": [],
-    "car": [],
-    "tree": [],
-    "house": [],
-    "hydrant": [],
-    "boat": [],
-    "bench": []
+    "light": [
+      "/grid/light/light-1.jpg",
+      "/grid/light/light-2.jpg",
+      "/grid/light/light-3.jpg",
+      "/grid/light/light-4.jpg",
+      "/grid/light/light-5.jpg"
+    ],
+    "bike": [
+      "/grid/bike/bike-1.jpg",
+      "/grid/bike/bike-2.jpg",
+      "/grid/bike/bike-3.jpg",
+      "/grid/bike/bike-4.jpg",
+      "/grid/bike/bike-5.jpg"
+    ],
+    "car": [
+      "/grid/car/car-1.jpg",
+      "/grid/car/car-2.jpg",
+      "/grid/car/car-3.jpg",
+      "/grid/car/car-4.jpg",
+      "/grid/car/car-5.jpg"
+    ],
+    "tree": [
+      "/grid/tree/tree-1.jpg",
+      "/grid/tree/tree-2.jpg",
+      "/grid/tree/tree-3.jpg",
+      "/grid/tree/tree-4.jpg",
+      "/grid/tree/tree-5.jpg"
+    ],
+    "house": [
+      "/grid/house/house-1.jpg",
+      "/grid/house/house-2.jpg",
+      "/grid/house/house-3.jpg",
+      "/grid/house/house-4.jpg",
+      "/grid/house/house-5.jpg"
+    ],
+    "hydrant": [
+      "/grid/hydrant/hydrant-1.jpg",
+      "/grid/hydrant/hydrant-2.jpg",
+      "/grid/hydrant/hydrant-3.jpg",
+      "/grid/hydrant/hydrant-4.jpg",
+      "/grid/hydrant/hydrant-5.jpg"
+    ],
+    "boat": [
+      "/grid/boat/boat-1.jpg",
+      "/grid/boat/boat-2.jpg",
+      "/grid/boat/boat-3.jpg",
+      "/grid/boat/boat-4.jpg",
+      "/grid/boat/boat-5.jpg"
+    ],
+    "bench": [
+      "/grid/bench/bench-1.jpg",
+      "/grid/bench/bench-2.jpg",
+      "/grid/bench/bench-3.jpg",
+      "/grid/bench/bench-4.jpg",
+      "/grid/bench/bench-5.jpg"
+    ]
   }
 }
