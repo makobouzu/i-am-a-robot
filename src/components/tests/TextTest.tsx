@@ -24,11 +24,17 @@ export default function TextTest(p: TestProps) {
   const [status, setStatus] = useState<"ok" | "bad" | null>(null);
   const shown = useRef(0);
   const keys = useRef<number[]>([]);
+  const holds = useRef<number[]>([]);
+  const downs = useRef(new Map<string, number>());
+  const fixes = useRef(0);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     shown.current = performance.now();
     keys.current = [];
+    holds.current = [];
+    downs.current.clear();
+    fixes.current = 0;
     setTyped("");
   }, [round]);
 
@@ -41,7 +47,7 @@ export default function TextTest(p: TestProps) {
       return;
     }
     input.current?.blur();
-    const m = keystrokeMetrics(shown.current, keys.current);
+    const m = keystrokeMetrics(shown.current, keys.current, holds.current, fixes.current);
     setStatus("ok");
     setTimeout(() => p.onDone({ id: "text", ...m }), OK_MS);
   };
@@ -93,6 +99,16 @@ export default function TextTest(p: TestProps) {
           value={typed}
           // only the timing of each change is kept for scoring; the text itself is compared and then discarded
           onInput={(e) => keys.current.push(e.timeStamp)}
+          // how long each key is held, and how often something is deleted (key values themselves are not kept)
+          onKeyDown={(e) => {
+            if (e.key === "Backspace" || e.key === "Delete") fixes.current++;
+            if (!e.repeat) downs.current.set(e.code, e.timeStamp);
+          }}
+          onKeyUp={(e) => {
+            const d = downs.current.get(e.code);
+            if (d != null) holds.current.push(e.timeStamp - d);
+            downs.current.delete(e.code);
+          }}
           onChange={(e) => {
             setStatus(null);
             setTyped(e.target.value.slice(0, 12));

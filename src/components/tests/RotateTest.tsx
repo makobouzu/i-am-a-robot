@@ -47,7 +47,7 @@ export default function RotateTest(p: TestProps) {
       setRound((n) => n + 1);
       return;
     }
-    const m = dragMetrics(samples.current, target, "°", 1);
+    const m = dragMetrics(samples.current, target, "°", 0.7, 4);
     setStatus("ok");
     setTimeout(() => p.onDone({ id: "rotate", ...m }), OK_MS);
   };

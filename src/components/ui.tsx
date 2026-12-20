@@ -39,6 +39,11 @@ export function Frame(p: {
         </div>
         <h2>{p.title}</h2>
         {p.hint && <p>{p.hint}</p>}
+        {p.t.tips[p.step - 1] && (
+          <p className="robotTip">
+            <b>{p.t.tipLabel}</b> {p.t.tips[p.step - 1]}
+          </p>
+        )}
       </header>
       <div className="frameBody">
         {p.children}
