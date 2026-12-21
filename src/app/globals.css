@@ -281,7 +281,9 @@ a { color: var(--machine); }
 .rankBest { color: var(--fg); }
 .worldBox { display: grid; gap: 2px; width: 100%; margin-top: 4px; }
 .hist { width: 100%; height: 28px; display: block; }
-.worldTxt { font-size: 12px; line-height: 16px; font-weight: 500; text-wrap: balance; }
+.worldTxt { display: grid; font-size: 12px; line-height: 16px; font-weight: 500; }
+.worldTxt span { white-space: nowrap; }
+.replayCanvas { cursor: pointer; }
 .gave { flex: none; display: grid; gap: 4px; }
 .gave ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .gave li { display: grid; grid-template-columns: var(--nameW, 6.2em) 1fr; column-gap: 8px; font-size: 12px; line-height: 16px; color: var(--human); }

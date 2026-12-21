@@ -110,7 +110,10 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           {world && above != null && world.n >= 2 && (
             <span className="worldBox">
               <Histogram bins={world.bins} at={pct} />
-              <span className="worldTxt">{t.world(fmt(Math.max(0.1, above), above < 10 ? 1 : 0), world.n)}</span>
+              <span className="worldTxt">
+                <span>{t.worldN(world.n)}</span>
+                <span>{t.worldTop(fmt(Math.max(0.1, above), above < 10 ? 1 : 0))}</span>
+              </span>
             </span>
           )}
         </div>
@@ -347,44 +350,27 @@ async function certificate(o: {
   g.lineWidth = 1.5;
   g.strokeRect(ox + band + 10, oy + band + 10, ow - 2 * band - 20, oh - 2 * band - 20);
 
-  // emblem
-  g.save();
-  g.translate(W / 2, 196);
-  g.strokeStyle = navy;
-  g.lineWidth = 2;
-  g.beginPath();
-  g.arc(0, 0, 40, 0, Math.PI * 2);
-  g.stroke();
-  g.lineWidth = 3;
-  g.strokeRect(-20, -14, 40, 32);
-  g.fillStyle = navy;
-  g.fillRect(-11, -4, 7, 7);
-  g.fillRect(4, -4, 7, 7);
-  g.fillRect(-10, 9, 20, 3);
-  g.fillRect(-1.5, -24, 3, 10);
-  g.restore();
-
   // heading
-  center(o.t.certH1, 318, S(700, o.t.certH1.length > 12 ? 64 : 72), navy);
-  center(o.robot ? o.t.certH2Bot : o.t.certH2, 372, S(400, 34, true), navy);
+  center(o.t.certH1, 264, S(700, o.t.certH1.length > 12 ? 64 : 72), navy);
+  center(o.robot ? o.t.certH2Bot : o.t.certH2, 320, S(400, 34, true), navy);
   g.strokeStyle = gold;
   g.lineWidth = 1.5;
   g.beginPath();
-  g.moveTo(W / 2 - 160, 400);
-  g.lineTo(W / 2 + 160, 400);
+  g.moveTo(W / 2 - 160, 352);
+  g.lineTo(W / 2 + 160, 352);
   g.stroke();
 
   // all vertical positions on an 8 px grid
-  let y = wrap(o.robot ? o.t.certifyBot : o.t.certify, 456, S(400, 26), 40, 760);
+  let y = wrap(o.robot ? o.t.certifyBot : o.t.certify, 416, S(400, 26), 40, 760);
 
   // score
   y += 16;
   center(o.t.scoreLabel, y, N(400, 20), dim);
-  center(o.scoreTxt, y + 88, S(700, 96), accent);
-  center(`${o.robot ? o.t.bot : o.t.human}  ·  ${o.rankName}`, y + 136, S(400, 26, true), ink);
+  center(o.scoreTxt, y + 96, S(700, 104), accent);
+  center(o.robot ? o.t.bot : o.t.human, y + 144, S(400, 26, true), ink);
 
   // the measurements: name and robot % on one line, the measured values below, wrapped rather than squeezed
-  y += 168;
+  y += 184;
   const L = 184, R = W - 184;
   const rule = (yy: number) => {
     g.strokeStyle = "rgba(28, 43, 74, 0.25)";
@@ -473,6 +459,5 @@ async function certificate(o: {
   g.fillText(o.scoreTxt, 0, 2);
   g.restore();
 
-  center(o.url.replace(/^https?:\/\//, ""), H - 112, N(400, 16), dim);
   return new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
 }

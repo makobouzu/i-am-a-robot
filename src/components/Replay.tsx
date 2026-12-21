@@ -8,7 +8,7 @@ import { getEvents, getLayout, type Ev, type Shape } from "@/lib/observer";
  * Your hand, replayed — on a sketch of each check's own screen (the boxes where its controls were).
  * Red: what you did. Blue: what a script would do with the same presses — straight to the centre of each
  * control at an even pace, dragging at a constant speed to exactly the right place.
- * Played at double speed; pauses longer than a second are shortened to one second.
+ * One check at a time, at real speed (pauses longer than 1.5 s are shortened); tap for the next check.
  */
 type Pt = { x: number; y: number };
 const SLIDE_MAX_PAD = 10; // SliderTest: maxX = width − piece − 10
@@ -17,6 +17,8 @@ const SLIDE_TOL = 6, ROT_TOL = 8;
 export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [run, setRun] = useState(0);
+  const [step, setStep] = useState(0); // which check is playing
+  const [count, setCount] = useState(5);
   const [label, setLabel] = useState("");
   const [done, setDone] = useState(false);
 
@@ -32,11 +34,11 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
     const list = all.slice(0, after > 0 ? after : all.length);
     if (!list.length) return void setDone(true);
 
-    // compressed timeline (2×, pauses ≤ 1 s)
+    // timeline at real speed, pauses ≤ 1.5 s
     const tl: number[] = [];
     let acc = 0;
     list.forEach((e, i) => {
-      if (i) acc += Math.min(1000, e.t - list[i - 1].t) / 2;
+      if (i) acc += Math.min(1500, e.t - list[i - 1].t);
       tl.push(acc);
     });
     const span = new Map<number, [number, number]>();
@@ -110,17 +112,16 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       plans.push({ ph, i0, i1, shapes, view, vw, vh, way, drag });
     }
 
+    setCount(plans.length);
+    const plan = plans[Math.min(step, plans.length - 1)];
+    setLabel(`${plan.ph + 1} / 5 · ${t.names[plan.ph]}`);
     let raf = 0;
-    let shown = "";
     const t0 = performance.now();
     const draw = (now: number) => {
-      const at = now - t0;
-      let n = 0;
-      while (n < list.length && tl[n] <= at) n++;
-      const cur = list[Math.max(0, n - 1)];
-      const plan = plans.find((p) => p.ph === cur.p) ?? plans[0];
-      const lb = `${plan.ph + 1} / 5 · ${t.names[plan.ph]}`;
-      if (lb !== shown) setLabel((shown = lb));
+      const at = tl[plan.i0] + (now - t0);
+      let n = plan.i0;
+      while (n <= plan.i1 && tl[n] <= at) n++;
+      const cur = list[Math.max(plan.i0, n - 1)];
 
       // fit this check's frame into the canvas
       const { view, vw, vh } = plan;
@@ -331,7 +332,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         g.fill();
       }
       if (cur.k !== 3) {
-        if (n < list.length && n > 0) {
+        if (n <= plan.i1 && n > plan.i0) {
           const wait = at - tl[n - 1];
           const real = list[n].t - list[n - 1].t;
           if (real > 300 && wait > 60) {
@@ -352,13 +353,22 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       }
       g.restore();
 
-      if (n < list.length) raf = requestAnimationFrame(draw);
+      if (at < tl[plan.i1] + 600) raf = requestAnimationFrame(draw);
       else setDone(true);
     };
     setDone(false);
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [run, t]);
+  }, [run, step, t]);
+
+  const last = step >= count - 1;
+  const next = () => {
+    if (!done) return;
+    if (last) {
+      setStep(0);
+      setRun((r) => r + 1);
+    } else setStep((s) => s + 1);
+  };
 
   return (
     <div className="replaySheet" role="dialog" aria-modal="true" aria-label={t.replayTitle} onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -367,7 +377,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           <b>{t.replayTitle}</b>
           <span>{label}</span>
         </header>
-        <canvas ref={ref} className="replayCanvas" />
+        <canvas ref={ref} className="replayCanvas" onClick={next} />
         <p className="replayLegend">
           <span className="you">{t.you}</span>
           <span className="ideal">{t.ideal}</span>
@@ -375,7 +385,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         </p>
         <div className="row">
           <button className="ghost" onClick={onClose}>{t.close}</button>
-          <button className="primary" onClick={() => setRun((r) => r + 1)} disabled={!done}>{t.replayAgain}</button>
+          <button className="primary" onClick={next} disabled={!done}>{last ? t.replayAgain : t.replayNext}</button>
         </div>
       </div>
     </div>
