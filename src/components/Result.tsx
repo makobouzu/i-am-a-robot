@@ -171,11 +171,32 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
         <p className="reportNote">{t.reportNote}</p>
       </div>
 
+      <div className="features">
+        <button className="feature" onClick={() => setReplay(true)}>
+          <svg viewBox="0 0 40 40" aria-hidden>
+            <path d="M6 30 C 12 12, 20 26, 26 14 S 34 10, 34 10" fill="none" stroke="var(--human)" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M6 30 L 34 10" fill="none" stroke="var(--machine)" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" />
+          </svg>
+          <span className="featureText">
+            <b>{t.replayBtn}</b>
+            <span>{t.replaySub}</span>
+          </span>
+        </button>
+        <button className="feature" onClick={openCert}>
+          <svg viewBox="0 0 40 40" aria-hidden>
+            <rect x="8" y="5" width="24" height="30" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M13 13 H27 M13 18 H27 M13 23 H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="27" cy="29" r="5" fill="none" stroke="var(--human)" strokeWidth="2" />
+          </svg>
+          <span className="featureText">
+            <b>{t.certBtn}</b>
+            <span>{t.certSub}</span>
+          </span>
+        </button>
+      </div>
       <div className="actions">
         <button className="ghost" onClick={p.onAgain}>{t.again}</button>
-        <button className="ghost" onClick={() => setReplay(true)}>{t.replay}</button>
-        <button className="ghost" onClick={openCert}>{t.cert}</button>
-        <button className="primary" onClick={share}>{copied ? t.copied : t.share}</button>
+        <button className="ghost" onClick={share}>{copied ? t.copied : t.share}</button>
       </div>
 
       {replay && <Replay t={t} onClose={() => setReplay(false)} />}

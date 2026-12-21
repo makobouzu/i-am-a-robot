@@ -290,7 +290,6 @@ a { color: var(--machine); }
 .gave li small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :lang(ja) .gave li { --nameW: 8.2em; }
 .noTells { margin: 0; font-size: 12px; line-height: 16px; color: var(--machine); }
-.actions { grid-template-columns: repeat(4, 1fr); }
 .replaySheet {
   position: fixed; inset: 0; z-index: 15; display: grid; place-items: center;
   padding: calc(var(--sat) + 16px) var(--pad) calc(var(--sab) + 16px); background: rgba(32, 33, 36, 0.6);
@@ -358,3 +357,30 @@ a { color: var(--machine); }
   .replayCanvas { height: min(64dvh, 560px); }
 }
 .replayLegend .del::before { content: "×"; margin-right: 6px; color: var(--human); font-weight: 700; }
+
+/* the two things to try after the score: big, at the bottom, taking the spare height */
+.features { flex: none; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.feature {
+  display: flex; align-items: center; gap: 8px; padding: 12px; min-height: 80px; text-align: left;
+  background: var(--card); border: 1px solid var(--machine); border-radius: 8px; box-shadow: 0 1px 4px rgba(26, 115, 232, 0.18);
+}
+.feature svg { flex: none; width: 40px; height: 40px; color: var(--fg); }
+.featureText { display: grid; gap: 2px; min-width: 0; }
+.featureText b { font-size: 16px; font-weight: 700; line-height: 24px; color: var(--machine); }
+.featureText span { font-size: 12px; line-height: 16px; color: var(--muted); }
+.feature:active { background: var(--soft); }
+.actions { grid-template-columns: 1fr 1fr; }
+.report { flex: 0 1 auto; }
+@media (max-height: 600px) {
+  .feature { min-height: 56px; padding: 8px; }
+  .featureText span { display: none; }
+  .gave li:nth-child(2) { display: none; }
+  .reportNote { display: none; }
+}
+@media (min-width: 760px) and (min-height: 640px) {
+  .features { gap: 16px; }
+  .feature { min-height: 96px; padding: 16px; gap: 16px; }
+  .feature svg { width: 48px; height: 48px; }
+  .featureText b { font-size: 18px; line-height: 28px; }
+  .featureText span { font-size: 14px; line-height: 20px; }
+}
