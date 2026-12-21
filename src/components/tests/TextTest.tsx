@@ -67,7 +67,7 @@ export default function TextTest(p: TestProps) {
         </>
       }
     >
-      <div className="captchaText" aria-label="Distorted characters">
+      <div className="captchaText" aria-label="Distorted characters" data-len={g.code.length}>
         <svg viewBox="0 0 210 80" aria-hidden>
           {g.dots.map((d, i) => (
             <circle key={i} cx={d.x} cy={d.y} r={d.s} />

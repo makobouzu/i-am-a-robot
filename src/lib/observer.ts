@@ -61,6 +61,8 @@ function snapLayout() {
       const sh: Shape = { k, x: r.left / vw, y: r.top / vh, w: r.width / vw, h: r.height / vh };
       if (el.dataset.target) sh.v = Number(el.dataset.target);
       if (el.dataset.max) sh.m = Number(el.dataset.max);
+      if (el.dataset.answer) sh.v = 1; // a tile that belongs in the answer
+      if (el.dataset.len) sh.v = Number(el.dataset.len); // how many characters the answer has
       shapes.push(sh);
     });
   }

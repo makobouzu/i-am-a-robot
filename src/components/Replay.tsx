@@ -75,7 +75,9 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       view: { x: number; y: number; w: number; h: number };
       vw: number;
       vh: number;
-      way: { p: Pt; t: number; v?: number; tap?: Ev }[]; // machine: position (and control value) at time; tap = your press it answers
+      way: { p: Pt; t: number; v?: number }[]; // machine: position (and control value) at time
+      taps: { e: Ev; c: Pt }[]; // your presses and the centre of what each pressed
+      keyLen: number; // characters in the answer (text check)
       touch: boolean;
       drag: null | { kind: "slide" | "rot"; target: number; max: number; track: Shape; thumb: Shape };
     };
@@ -98,26 +100,43 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           ? { kind: "rot", target: track.v, max: track.m ?? track.w * vw - thumb.w * vw, track, thumb }
           : { kind: "slide", target: track.v, max: Math.max(1, track.w * vw - thumb.w * vw - SLIDE_MAX_PAD), track, thumb };
       }
-      // machine: the same presses, at each control's centre, evenly spaced over your time
+      // machine: what a script would do on this screen — only the right answer, at an even pace
       const ev = list.slice(i0, i1 + 1);
-      const pts: { p: Pt; v?: number; tap?: Ev }[] = [{ p: { x: ev[0].x, y: ev[0].y } }];
-      const hits = shapes.filter((s) => s.k === "box" || s.k === "cell" || s.k === "btn" || s.k === "input");
-      for (const e of ev) {
-        if (e.k !== 1) continue;
-        if (drag && (inside(drag.track, e) || inside(drag.thumb, e))) {
-          const d = drag;
-          const y = d.thumb.y + d.thumb.h / 2;
-          const x0 = d.track.x + d.thumb.w / 2;
-          const toX = (v: number) => x0 + (d.kind === "slide" ? v : (v / 360) * d.max) / vw;
-          pts.push({ p: { x: toX(0), y }, v: 0 }, { p: { x: toX(d.target), y }, v: d.target });
-          break; // one clean drag is all a script needs
-        }
-        const hit = hits.filter((s) => inside(s, e)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
-        pts.push({ p: hit ? center(hit) : { x: e.x, y: e.y }, tap: e });
-      }
+      const start: Pt = { x: ev[0].x, y: ev[0].y };
       const T0 = tl[i0], T1 = Math.max(tl[i1], T0 + 1);
-      const way = pts.map((q, k) => ({ ...q, t: T0 + ((T1 - T0) * k) / Math.max(1, pts.length - 1) }));
-      plans.push({ ph, i0, i1, shapes, view, vw, vh, way, drag, touch: ev.some((e) => e.m) });
+      const btn = shapes.filter((s) => s.k === "btn").sort((a, b) => b.x - a.x)[0]; // the primary button is on the right
+      const box = shapes.find((s) => s.k === "box");
+      const cells = shapes.filter((s) => s.k === "cell");
+      let way: Plan["way"];
+      if (drag) {
+        // drags: straight to the handle, one constant-speed move to exactly the target — done early
+        const d = drag;
+        const y = d.thumb.y + d.thumb.h / 2;
+        const x0 = d.track.x + d.thumb.w / 2;
+        const toX = (v: number) => x0 + (d.kind === "slide" ? v : (v / 360) * d.max) / vw;
+        way = [
+          { p: start, t: T0 },
+          { p: { x: toX(0), y }, t: T0 + 400, v: 0 },
+          { p: { x: toX(d.target), y }, t: T0 + 1100, v: d.target },
+        ];
+      } else if (cells.length) {
+        // the image grid: the right tiles only, in reading order, then Verify
+        const right = cells.filter((s) => s.v === 1).sort((a, b) => a.y - b.y || a.x - b.x);
+        const stops = [...right.map(center), ...(btn ? [center(btn)] : [])];
+        way = [{ p: start, t: T0 }, ...stops.map((p, k) => ({ p, t: T0 + ((T1 - T0) * (k + 1)) / stops.length }))];
+      } else if (box) {
+        way = [{ p: start, t: T0 }, { p: center(box), t: T1 }];
+      } else way = [{ p: start, t: T0 }];
+      // your presses, each paired with the centre of what it pressed (to show how far off it was)
+      const hits = shapes.filter((s) => s.k === "box" || s.k === "cell" || s.k === "btn" || s.k === "input");
+      const taps = ev
+        .filter((e) => e.k === 1 && !(drag && (inside(drag.track, e) || inside(drag.thumb, e))))
+        .map((e) => {
+          const hit = hits.filter((s) => inside(s, e)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+          return { e, c: hit ? center(hit) : { x: e.x, y: e.y } };
+        });
+      const keyLen = shapes.find((s) => s.k === "cap")?.v ?? 0;
+      plans.push({ ph, i0, i1, shapes, view, vw, vh, way, drag, taps, keyLen, touch: ev.some((e) => e.m) });
     }
 
     setCount(plans.length);
@@ -303,11 +322,13 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 24;
         const tx = (tt: number) => L + ((Rr - L) * (tt - k0)) / kspan;
         strip(L, Rr, yk, t.replayKeys);
+        // the machine types the answer once, at an even pace, nothing to delete
+        const mk = plan.keyLen || keysAll.filter((e) => !e.d).length;
         g.fillStyle = blue;
-        keysAll.forEach((_, i) => {
-          const due = tl[plan.i0] + ((tl[plan.i1] - tl[plan.i0]) * (i + 1)) / (keysAll.length + 1);
-          if (at >= due) g.fillRect(L + ((Rr - L) * i) / Math.max(1, keysAll.length - 1) - 1, yk, 2, 12);
-        });
+        for (let i = 0; i < mk; i++) {
+          const due = tl[plan.i0] + ((tl[plan.i1] - tl[plan.i0]) * (i + 1)) / (mk + 1);
+          if (at >= due) g.fillRect(L + ((Rr - L) * i) / Math.max(1, mk - 1) - 1, yk, 2, 12);
+        }
         let chars = 0;
         for (const e of seg) {
           if (e.k !== 3) continue;
@@ -341,23 +362,26 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       }
 
       // taps: when you pressed, against an even beat — at the top of the screen picture
-      const taps = w.filter((q) => q.tap);
-      if (taps.length > 2 && !plan.drag && keysAll.length < 2) {
+      const taps = plan.taps;
+      const mTaps = w.slice(1);
+      const typing = keysAll.length > 1;
+      if (taps.length > 2 && !plan.drag && !typing) {
         const [fx, fy, fwid] = (() => {
           const f = plan.shapes.find((s) => s.k === "frame");
           return f ? R(f) : [ox, oy, fw];
         })();
         const L = fx + 16, Rr = fx + fwid - 16, yk = fy + 24;
-        const a0 = taps[0].tap!.t, a1 = Math.max(a0 + 1, taps[taps.length - 1].tap!.t);
+        const a0 = taps[0].e.t, a1 = Math.max(a0 + 1, taps[taps.length - 1].e.t);
         strip(L, Rr, yk, t.replayTaps);
         g.fillStyle = blue;
-        taps.forEach((q, i) => {
-          if (q.t <= at) g.fillRect(L + ((Rr - L) * i) / (taps.length - 1) - 1, yk, 2, 12);
+        mTaps.forEach((q, i) => {
+          if (q.t <= at) g.fillRect(L + ((Rr - L) * i) / Math.max(1, mTaps.length - 1) - 1, yk, 2, 12);
         });
         g.fillStyle = red;
-        for (const q of taps) if (q.tap!.t <= cur.t) g.fillRect(L + ((Rr - L) * (q.tap!.t - a0)) / (a1 - a0) - 1.5, yk + 17, 3, 12);
+        for (const q of taps) if (q.e.t <= cur.t) g.fillRect(L + ((Rr - L) * (q.e.t - a0)) / (a1 - a0) - 1.5, yk + 17, 3, 12);
       }
 
+      if (!typing) {
       // ---- the machine: its straight, dashed path and its cursor
       g.setLineDash([6, 6]);
       g.strokeStyle = blue;
@@ -396,13 +420,13 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       g.stroke();
       // each press: its distance from the centre of what it pressed
       for (const q of taps) {
-        const e = q.tap!;
+        const e = q.e;
         if (e.t > cur.t) break;
         g.strokeStyle = red;
         g.lineWidth = 1;
         g.beginPath();
         g.moveTo(X(e.x), Y(e.y));
-        g.lineTo(X(q.p.x), Y(q.p.y));
+        g.lineTo(X(q.c.x), Y(q.c.y));
         g.stroke();
       }
       g.fillStyle = red;
@@ -439,6 +463,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         g.fillStyle = red;
         g.fill();
       }
+      }
       g.restore();
 
       if (at < tl[plan.i1] + 600) raf = requestAnimationFrame(draw);
@@ -465,7 +490,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           <b>{t.replayTitle}</b>
           <span>{label}</span>
         </header>
-        <canvas ref={ref} className="replayCanvas" onClick={next} />
+        <canvas ref={ref} className="replayCanvas" onClick={() => setRun((r) => r + 1)} />
         <p className="replayLegend">
           <span className="you">{t.you}</span>
           <span className="ideal">{t.ideal}</span>

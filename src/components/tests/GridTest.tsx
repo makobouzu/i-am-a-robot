@@ -121,6 +121,7 @@ export default function GridTest(p: TestProps) {
                 onPointerDown={(e) => tap(i, e)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSel((s) => s.map((v, j) => (j === i ? !v : v)))}
                 aria-pressed={sel[i]}
+                data-answer={x.kind === g.target ? 1 : undefined}
                 aria-label={LABEL[x.kind]}
                 style={{ background: x.tint }}
               >
