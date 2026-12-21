@@ -39,6 +39,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   }, [pct]);
   const above = world ? percentAbove(world.bins, pct) : null;
   const [replay, setReplay] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
   const [copied, setCopied] = useState(false);
   const [cert, setCert] = useState<{ blob: Blob; url: string } | null>(null);
@@ -135,25 +136,38 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
       <p className="stats">{t.stats(stats.moves, stats.hesitations, fmt(stats.meanPause / 1000, 2))}</p>
 
       <div className="report" aria-label={t.tellsTitle}>
-        {rows.map((row) => (
-          <div key={row.id} className={`test ${row.r ? "" : "skipped"}`}>
-            <b className="testName">{row.name}</b>
-            <span className="bar" aria-hidden style={{ ["--a" as string]: (row.r?.score ?? 0) / 100 }}>
-              <i style={{ transform: `scaleX(${(row.r?.score ?? 0) / 100})` }} />
-            </span>
-            <span className="testPct">{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
-            {row.r && (
-              <span className="chips">
-                {row.r.params.map((pm) => (
-                  <span key={pm.k} className="chip" style={{ ["--a" as string]: pm.acc / 100 }} title={t.params[pm.k]}>
-                    <span className="short">{t.short[pm.k]}:</span>
-                    <span className="val">{show(pm)}</span>
-                  </span>
-                ))}
-              </span>
-            )}
-          </div>
-        ))}
+        {rows.map((row) => {
+          const isOpen = open === row.id && !!row.r;
+          return (
+            <div key={row.id} className={`test ${row.r ? "" : "skipped"} ${isOpen ? "open" : ""}`}>
+              <button
+                type="button"
+                className="testHead"
+                aria-expanded={isOpen}
+                disabled={!row.r}
+                onClick={() => setOpen(isOpen ? null : row.id)}
+              >
+                <b className="testName">{row.name}</b>
+                <span className="bar" aria-hidden style={{ ["--a" as string]: (row.r?.score ?? 0) / 100 }}>
+                  <i style={{ transform: `scaleX(${(row.r?.score ?? 0) / 100})` }} />
+                </span>
+                <span className="testPct">{row.r ? `${fmt(row.r.score, 0)}%` : t.skipped}</span>
+                <span className="chev" aria-hidden>{row.r ? (isOpen ? "−" : "+") : ""}</span>
+              </button>
+              {isOpen && row.r && (
+                <span className="chips">
+                  {row.r.params.map((pm) => (
+                    <span key={pm.k} className="chip" style={{ ["--a" as string]: pm.acc / 100 }} title={t.params[pm.k]}>
+                      <span className="short">{t.short[pm.k]}:</span>
+                      <span className="val">{show(pm)}</span>
+                    </span>
+                  ))}
+                </span>
+              )}
+            </div>
+          );
+        })}
+        <p className="reportNote">{t.reportNote}</p>
       </div>
 
       <div className="actions">

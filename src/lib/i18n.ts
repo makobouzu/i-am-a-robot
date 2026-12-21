@@ -99,6 +99,7 @@ const en = {
   newBest: "New personal best!",
   world: (p: string, n: number) => `Top ${p}% robot of ${n.toLocaleString()} visitors`,
   tellsHead: "What gave you away",
+  reportNote: "Robot % per check · tap for the measurements",
   noTells: "Nothing human was found.",
   tell: {
     offset: (v: string) => `Pressed ${v} off the centre of the box`,
@@ -252,6 +253,7 @@ const ja: Dict = {
   newBest: "自己ベスト更新!",
   world: (p, n) => `体験者 ${n.toLocaleString()} 人中、上位 ${p}% のロボット`,
   tellsHead: "人間らしさが出たところ",
+  reportNote: "確認ごとのロボット度・押すと計測値を表示",
   noTells: "人間らしいところは見つかりませんでした。",
   tell: {
     offset: (v) => `ボックスの中心から ${v} ずれて押した`,

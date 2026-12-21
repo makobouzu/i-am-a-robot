@@ -304,3 +304,29 @@ a { color: var(--machine); }
 .replayLegend .note { flex-basis: 100%; }
 .replayCard .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-height: 700px) { .gave li:nth-child(3) { display: none; } .rankBest { display: none; } }
+
+/* per-check rows: one line each, measurements on tap */
+.report { gap: 4px; overflow-y: auto; }
+.report .test { display: block; padding: 0; }
+.testHead { width: 100%; display: grid; grid-template-columns: var(--nameW, 6.2em) 1fr 3.2em 1.2em; align-items: center; column-gap: 8px; padding: 8px; text-align: left; border-radius: 8px; }
+.testHead:disabled { opacity: 1; cursor: default; }
+.chev { font-size: 16px; line-height: 16px; color: var(--muted); text-align: center; }
+.test .testPct { min-width: 0; }
+.test.open .chips { display: flex; padding: 0 8px 8px; }
+.reportNote { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); text-align: center; }
+@media (max-height: 760px) {
+  .scoreDial { max-width: 22dvh; }
+  .gave li:nth-child(3) { display: none; }
+  .stats { display: none; }
+  .rankBest { display: none; }
+}
+@media (max-height: 680px) {
+  .testHead { padding: 6px 8px; }
+}
+@media (max-height: 600px) {
+  .scoreDial { max-width: 19dvh; }
+  .verdictText b { font-size: 14px; line-height: 20px; }
+  .verdictText span { display: none; }
+  .watched { font-size: 14px; line-height: 20px; }
+  .reportNote { display: none; }
+}
