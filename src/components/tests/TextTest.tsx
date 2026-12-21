@@ -1,5 +1,6 @@
 "use client";
 
+import { isTypingKey } from "@/lib/keys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, rng, type TestProps } from "../ui";
 import { keystrokeMetrics } from "@/lib/metrics";
@@ -101,6 +102,7 @@ export default function TextTest(p: TestProps) {
           onInput={(e) => keys.current.push(e.timeStamp)}
           // how long each key is held, and how often something is deleted (key values themselves are not kept)
           onKeyDown={(e) => {
+            if (!isTypingKey(e)) return; // switching 英数 / かな etc. is not typing
             if (e.key === "Backspace" || e.key === "Delete") fixes.current++;
             if (!e.repeat) downs.current.set(e.code, e.timeStamp);
           }}

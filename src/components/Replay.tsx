@@ -418,6 +418,16 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         started = true;
       }
       g.stroke();
+      // with a finger: the order of your taps, as thin lines from one to the next
+      if (plan.touch && downs.length > 1) {
+        g.strokeStyle = red;
+        g.lineWidth = 1.5;
+        g.globalAlpha = 0.7;
+        g.beginPath();
+        downs.forEach((e, k) => (k ? g.lineTo(X(e.x), Y(e.y)) : g.moveTo(X(e.x), Y(e.y))));
+        g.stroke();
+        g.globalAlpha = 1;
+      }
       // each press: its distance from the centre of what it pressed
       for (const q of taps) {
         const e = q.e;

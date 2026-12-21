@@ -7,6 +7,8 @@
  * For the replay it also keeps where the controls of each check were on screen (boxes only, no content).
  */
 
+import { isTypingKey } from "./keys";
+
 export interface Ev {
   x: number; // 0..1 of viewport width
   y: number; // 0..1 of viewport height
@@ -112,7 +114,7 @@ export function startObserver() {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.repeat) return;
+      if (e.repeat || !isTypingKey(e)) return;
       if (!layouts.has(phase)) snapLayout();
       const i = ++keyN;
       down.set(e.code || e.key, i);
