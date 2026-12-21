@@ -177,10 +177,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
             <path d="M6 30 C 12 12, 20 26, 26 14 S 34 10, 34 10" fill="none" stroke="var(--human)" strokeWidth="2.5" strokeLinecap="round" />
             <path d="M6 30 L 34 10" fill="none" stroke="var(--machine)" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" />
           </svg>
-          <span className="featureText">
-            <b>{t.replayBtn}</b>
-            <span>{t.replaySub}</span>
-          </span>
+          <b className="featureText">{t.replayBtn}</b>
         </button>
         <button className="feature" onClick={openCert}>
           <svg viewBox="0 0 40 40" aria-hidden>
@@ -188,10 +185,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
             <path d="M13 13 H27 M13 18 H27 M13 23 H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             <circle cx="27" cy="29" r="5" fill="none" stroke="var(--human)" strokeWidth="2" />
           </svg>
-          <span className="featureText">
-            <b>{t.certBtn}</b>
-            <span>{t.certSub}</span>
-          </span>
+          <b className="featureText">{t.certBtn}</b>
         </button>
       </div>
       <div className="actions">
