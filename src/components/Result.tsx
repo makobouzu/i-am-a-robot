@@ -5,7 +5,7 @@ import type { T } from "@/lib/i18n";
 import { fmt, type Param } from "@/lib/metrics";
 import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
-import { RANKS, bestRank, percentAbove, rankOf, robotPct, tells, toNext } from "@/lib/rank";
+import { RANKS, percentAbove, rankOf, robotPct, tells, toNext } from "@/lib/rank";
 import Replay from "./Replay";
 
 const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
@@ -24,8 +24,6 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const shown = robot ? 100 : Math.min(99, Math.round(pct));
   const scoreTxt = `${shown}%`;
   const next = toNext(scores);
-  const [best, setBest] = useState<{ best: number; isNew: boolean } | null>(null);
-  useEffect(() => setBest(bestRank(rank)), [rank]);
   const gave = useMemo(() => tells(rows.flatMap((r, i) => (r.r ? r.r.params.map((pm) => ({ test: i, p: pm })) : []))), [rows]);
   // where this score sits among everyone's (only the overall robot % is sent; once per result)
   const [world, setWorld] = useState<{ n: number; bins: number[] } | null>(null);
@@ -110,7 +108,6 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
             ))}
           </span>
           <span className="rankNext">{rank === RANKS - 1 ? t.topRank : next != null ? t.nextRank(next, t.ranks[rank + 1]) : t.nextTop(t.ranks[RANKS - 1])}</span>
-          {best && (best.isNew || best.best > rank) && <span className="rankBest">{best.isNew ? t.newBest : t.best(t.ranks[best.best])}</span>}
           {world && above != null && world.n >= 2 && (
             <span className="worldBox">
               <Histogram bins={world.bins} at={pct} />

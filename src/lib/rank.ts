@@ -50,15 +50,3 @@ export function percentAbove(bins: number[], robot: number) {
   above += bins[i] / 2; // half of your own bin
   return (above / n) * 100;
 }
-
-/** best rank on this device (no server) */
-export function bestRank(now: number) {
-  try {
-    const prev = Number(localStorage.getItem("iar.best3") ?? -1);
-    const best = Math.max(prev, now);
-    localStorage.setItem("iar.best3", String(best));
-    return { best, isNew: now > prev && prev >= 0 };
-  } catch {
-    return { best: now, isNew: false };
-  }
-}
