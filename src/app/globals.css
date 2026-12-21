@@ -268,3 +268,39 @@ a { color: var(--machine); }
 .embedOpen { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 16px; border: 1px solid #d3d3d3; border-radius: 3px; background: #f9f9f9; box-shadow: 0 0 4px rgba(0, 0, 0, 0.08); color: inherit; text-decoration: none; font-size: 16px; line-height: 24px; }
 .embedOpen .box { flex: none; width: 32px; height: 32px; border: 2px solid #c1c1c1; border-radius: 2px; background: #fff; }
 .about .nowrap { white-space: nowrap; }
+
+/* ---------------------------------------------------------------- rank, world, tells, replay */
+.rankBox { display: grid; gap: 2px; align-content: center; text-align: center; justify-items: center; min-width: 0; }
+.rankLabel { font-size: 12px; line-height: 16px; color: var(--muted); }
+.rankName { font-size: 16px; font-weight: 700; line-height: 24px; color: var(--machine); word-break: auto-phrase; text-wrap: balance; }
+.human .rankName { color: var(--fg); }
+.pips { display: flex; gap: 4px; margin: 2px 0; }
+.pips i { width: 16px; height: 6px; border-radius: 3px; background: var(--line); }
+.pips i.on { background: var(--machine); }
+.rankNext, .rankBest { font-size: 12px; line-height: 16px; color: var(--muted); text-wrap: balance; }
+.rankBest { color: var(--fg); }
+.worldBox { display: grid; gap: 2px; width: 100%; margin-top: 4px; }
+.hist { width: 100%; height: 28px; display: block; }
+.worldTxt { font-size: 12px; line-height: 16px; font-weight: 500; text-wrap: balance; }
+.gave { flex: none; display: grid; gap: 4px; }
+.gave ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.gave li { display: grid; grid-template-columns: var(--nameW, 6.2em) 1fr; column-gap: 8px; font-size: 12px; line-height: 16px; color: var(--human); }
+.gave li small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:lang(ja) .gave li { --nameW: 8.2em; }
+.noTells { margin: 0; font-size: 12px; line-height: 16px; color: var(--machine); }
+.actions { grid-template-columns: repeat(4, 1fr); }
+.replaySheet {
+  position: fixed; inset: 0; z-index: 15; display: grid; place-items: center;
+  padding: calc(var(--sat) + 16px) var(--pad) calc(var(--sab) + 16px); background: rgba(32, 33, 36, 0.6);
+}
+.replayCard { width: min(400px, 100%); display: grid; gap: 8px; padding: 16px; background: var(--card); border-radius: 8px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+.replayCard header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.replayCard header b { font-size: 16px; font-weight: 500; line-height: 24px; }
+.replayCard header span { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.replayCanvas { width: 100%; height: min(56dvh, 480px); display: block; background: var(--soft); border-radius: 4px; }
+.replayLegend { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.replayLegend .you::before { content: ""; display: inline-block; width: 16px; height: 2px; margin-right: 6px; vertical-align: middle; background: var(--human); }
+.replayLegend .ideal::before { content: ""; display: inline-block; width: 16px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px dashed var(--machine); }
+.replayLegend .note { flex-basis: 100%; }
+.replayCard .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-height: 700px) { .gave li:nth-child(3) { display: none; } .rankBest { display: none; } }

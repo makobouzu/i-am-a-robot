@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { T } from "@/lib/i18n";
 import { fmt, humanScore, type Param } from "@/lib/metrics";
 import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
+import { RANKS, bestRank, percentAbove, rankOf, robotPct, tells, toNext } from "@/lib/rank";
+import Replay from "./Replay";
 
 const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
 
@@ -17,6 +19,26 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const robot = score === 0;
   const scoreTxt = score.toFixed(1);
   const stats = useMemo(() => observerStats(), []);
+  const scores = rows.map((r) => r.r?.score ?? 0);
+  const rank = rankOf(scores);
+  const pct = robotPct(scores);
+  const next = toNext(scores);
+  const [best, setBest] = useState<{ best: number; isNew: boolean } | null>(null);
+  useEffect(() => setBest(bestRank(rank)), [rank]);
+  const gave = useMemo(() => tells(rows.flatMap((r, i) => (r.r ? r.r.params.map((pm) => ({ test: i, p: pm })) : []))), [rows]);
+  // where this score sits among everyone's (only the overall robot % is sent; once per result)
+  const [world, setWorld] = useState<{ n: number; bins: number[] } | null>(null);
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current) return;
+    sent.current = true;
+    fetch("/api/world", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ robot: Math.round(pct * 10) / 10 }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && Array.isArray(j.bins) && setWorld(j))
+      .catch(() => {});
+  }, [pct]);
+  const above = world ? percentAbove(world.bins, pct) : null;
+  const [replay, setReplay] = useState(false);
   const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
   const [copied, setCopied] = useState(false);
   const [cert, setCert] = useState<{ blob: Blob; url: string } | null>(null);
@@ -45,7 +67,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const openCert = async () => {
     setCertOpen(true);
     if (cert) return;
-    const blob = await certificate({ t, scoreTxt, robot, stats, url, rows, serial });
+    const blob = await certificate({ t, scoreTxt, robot, stats, url, rows, serial, rankName: t.ranks[rank] });
     if (blob) setCert({ blob, url: URL.createObjectURL(blob) });
   };
   const save = async () => {
@@ -75,11 +97,41 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
             <span>{robot ? t.welcome : t.denied}</span>
           </div>
         </div>
-        <Radar values={rows.map((r) => r.r?.score ?? 0)} labels={t.radar} title={t.radarTitle} />
+        <div className="rankBox">
+          <span className="rankLabel">{t.rankLabel(rank + 1, RANKS)}</span>
+          <b className="rankName">{t.ranks[rank]}</b>
+          <span className="pips" aria-hidden>
+            {Array.from({ length: RANKS }, (_, i) => (
+              <i key={i} className={i <= rank ? "on" : ""} />
+            ))}
+          </span>
+          <span className="rankNext">{rank === RANKS - 1 ? t.topRank : next != null ? t.nextRank(next, t.ranks[rank + 1]) : t.nextTop(t.ranks[RANKS - 1])}</span>
+          {best && (best.isNew || best.best > rank) && <span className="rankBest">{best.isNew ? t.newBest : t.best(t.ranks[best.best])}</span>}
+          {world && above != null && world.n >= 2 && (
+            <span className="worldBox">
+              <Histogram bins={world.bins} at={pct} />
+              <span className="worldTxt">{t.world(fmt(Math.max(0.1, above), above < 10 ? 1 : 0), world.n)}</span>
+            </span>
+          )}
+        </div>
       </div>
       <p className="scoreNote">{t.scoreNote}</p>
 
-      <h2 className="watched">{t.watched}</h2>
+      <div className="gave">
+        <h2 className="watched">{t.tellsHead}</h2>
+        {gave.length ? (
+          <ul>
+            {gave.map((g) => (
+              <li key={`${g.test}-${g.p.k}`}>
+                <small>{t.names[g.test]}</small>
+                <span>{t.tell[g.p.k]?.(show(g.p)) ?? `${t.params[g.p.k]} ${show(g.p)}`}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="noTells">{t.noTells}</p>
+        )}
+      </div>
       <p className="stats">{t.stats(stats.moves, stats.hesitations, fmt(stats.meanPause / 1000, 2))}</p>
 
       <div className="report" aria-label={t.tellsTitle}>
@@ -106,9 +158,12 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
 
       <div className="actions">
         <button className="ghost" onClick={p.onAgain}>{t.again}</button>
+        <button className="ghost" onClick={() => setReplay(true)}>{t.replay}</button>
         <button className="ghost" onClick={openCert}>{t.cert}</button>
         <button className="primary" onClick={share}>{copied ? t.copied : t.share}</button>
       </div>
+
+      {replay && <Replay t={t} onClose={() => setReplay(false)} />}
 
       {certOpen && (
         <div
@@ -166,38 +221,20 @@ function Dial({ score, label }: { score: number; label: string }) {
   );
 }
 
-/** Pentagon chart of how robotic each check was (outer edge = 100% robot). */
-function Radar({ values, labels, title }: { values: number[]; labels: string[]; title: string }) {
-  const cx = 100, cy = 100, R = 58, n = values.length;
-  const pt = (i: number, f: number) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-    return [cx + R * f * Math.cos(a), cy + R * f * Math.sin(a)];
-  };
-  const ring = (f: number) => values.map((_, i) => pt(i, f).join(",")).join(" ");
-  const shape = values.map((v, i) => pt(i, Math.max(0.03, v / 100)).join(",")).join(" ");
+/** Everyone's robot % as 20 bars, with a marker where you are. */
+function Histogram({ bins, at }: { bins: number[]; at: number }) {
+  const max = Math.max(1, ...bins);
+  const W = 100, H = 24;
+  const bw = W / bins.length;
+  const x = Math.min(W - 0.5, Math.max(0.5, (at / 100) * W));
   return (
-    <svg className="radar" viewBox="0 0 200 186" role="img" aria-label={title}>
-      <text x={cx} y={9} textAnchor="middle" className="radarTitle">{title}</text>
-      {[0.25, 0.5, 0.75, 1].map((f) => (
-        <polygon key={f} points={ring(f)} fill="none" stroke="var(--line)" strokeWidth={f === 1 ? 1.2 : 0.8} />
-      ))}
-      {values.map((_, i) => {
-        const [x, y] = pt(i, 1);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--line)" strokeWidth="0.8" />;
+    <svg className="hist" viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none" aria-hidden>
+      {bins.map((b, i) => {
+        const h = b ? Math.max(1.5, (b / max) * H) : 0;
+        return <rect key={i} x={i * bw + 0.4} y={H - h} width={bw - 0.8} height={h} fill={i * bw <= at && at < (i + 1) * bw ? "var(--machine)" : "var(--line)"} />;
       })}
-      <polygon points={shape} fill="color-mix(in srgb, var(--machine) 22%, transparent)" stroke="var(--machine)" strokeWidth="1.8" strokeLinejoin="round" className="radarShape" />
-      {values.map((v, i) => {
-        const [x, y] = pt(i, Math.max(0.03, v / 100));
-        return <circle key={i} cx={x} cy={y} r="2.6" fill="var(--machine)" />;
-      })}
-      {labels.map((l, i) => {
-        const [x, y] = pt(i, 1.28);
-        return (
-          <text key={i} x={x} y={y + 3} textAnchor="middle" className="radarLabel">
-            {l}
-          </text>
-        );
-      })}
+      <line x1={0} y1={H + 0.5} x2={W} y2={H + 0.5} stroke="var(--muted)" strokeWidth="0.6" />
+      <path d={`M ${x - 2} ${H + 4} L ${x} ${H + 1} L ${x + 2} ${H + 4} Z`} fill="var(--machine)" />
     </svg>
   );
 }
@@ -211,6 +248,7 @@ async function certificate(o: {
   url: string;
   rows: { name: string; r?: TestResult }[];
   serial: string;
+  rankName: string;
 }) {
   const css = getComputedStyle(document.documentElement);
   const serif = `${css.getPropertyValue("--font-serif").trim() || "Georgia"}, "Hiragino Mincho ProN", "Noto Serif CJK JP", serif`;
@@ -330,7 +368,7 @@ async function certificate(o: {
   y += 16;
   center(o.t.scoreLabel, y, N(400, 22), dim);
   center(o.scoreTxt, y + 104, S(700, 108), accent);
-  center(o.robot ? o.t.bot : o.t.human, y + 150, S(400, 28, true), ink);
+  center(`${o.robot ? o.t.bot : o.t.human}  ·  ${o.rankName}`, y + 150, S(400, 28, true), ink);
 
   // the measurements
   y += 196;
