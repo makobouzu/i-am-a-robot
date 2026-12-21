@@ -352,7 +352,7 @@ async function certificate(o: {
   c.height = H;
   const g = c.getContext("2d")!;
   const navy = "#1c2b4a", gold = "#a8874a", ink = "#22252b", dim = "#6b6f78";
-  const accent = o.robot ? "#1a73e8" : "#c5221f"; // HUMAN DETECTED stays red until every check passes
+  const accent = o.robot || parseInt(o.scoreTxt, 10) >= 50 ? "#1a73e8" : "#c5221f"; // blue once you lean robot
   const S = (w: number, px: number, it = false) => `${it ? "italic " : ""}${w} ${px}px ${serif}`;
   const N = (w: number, px: number) => `${w} ${px}px ${sans}`;
   const center = (txt: string, y: number, font: string, color = ink, maxW = W - 240) => {

@@ -93,7 +93,7 @@ const en = {
     fixes: "Deletions",
     misses: "Wrong answers",
   } as Record<string, string>,
-  ranks: ["Unmistakably human", "Apprentice bot", "Routine\u2011task bot", "Automation system", "Near\u2011perfect android", "Certified robot"], // \u2011: a hyphen that does not break
+  ranks: ["Unmistakably human", "Apprentice bot", "Routine\u2011task bot", "Automation system", "Almost android", "Complete robot"], // \u2011: a hyphen that does not break
   rankLabel: (i: number, n: number) => `Rank ${i} / ${n}`,
   nextRank: (p: number, name: string) => `${p}% more for\u00a0“${name}”`,
   nextTop: (name: string) => `Every check at 99% for “${name}”`,
@@ -265,7 +265,7 @@ const ja: Dict = {
     misses: "不正解だった回数",
   },
   // \u200b: where a long title may break (word-break: keep-all keeps the rest together)
-  ranks: ["まぎれもない\u200b人間", "見習い\u200bボット", "定型作業\u200bボット", "業務\u200b自動化\u200bシステム", "ほぼ完璧な\u200bアンドロイド", "認定\u200bロボット"],
+  ranks: ["まぎれもない\u200b人間", "見習い\u200bボット", "定型作業\u200bボット", "業務\u200b自動化\u200bシステム", "ほぼ\u200bアンドロイド", "完全\u200bロボット"],
   rankLabel: (i, n) => `階級 ${i} / ${n}`,
   nextRank: (p, name) => `あと ${p}% で\u200b「${name}」`,
   nextTop: (name) => `全項目99%以上で\u200b「${name}」`,
