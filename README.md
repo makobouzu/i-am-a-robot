@@ -113,4 +113,4 @@ yarn typecheck
 
 ---
 
-Concept & development: [Makoto Amano](https://www.mako-bouzu.com) · Not affiliated with any CAPTCHA provider.
+Concept & development: [makobouzu (Makoto Amano)](https://www.mako-bouzu.com) · Not affiliated with any CAPTCHA provider.

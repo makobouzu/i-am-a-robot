@@ -252,8 +252,9 @@ export default function App() {
               <dt>Concept &amp; Development</dt>
               <dd>
                 <a href="https://www.mako-bouzu.com" target="_blank" rel="noopener noreferrer">
-                  Makoto Amano
-                </a>
+                  makobouzu
+                </a>{" "}
+                <span className="nowrap">(Makoto Amano)</span>
               </dd>
               <dt>AHCTPAC</dt>
               <dd>{t.ahctpac}</dd>
