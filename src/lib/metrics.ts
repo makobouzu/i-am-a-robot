@@ -26,8 +26,17 @@ export interface Param {
   d: number; // decimals to show
   acc: number; // machine accuracy 0–100
 }
-const P = (k: string, v: number, unit: string, d: number, scale: number): Param => ({ k, v, unit, d, acc: machinePct(v, scale) });
-const COUNT = (k: string, n: number, base = 0.6): Param => ({ k, v: n, unit: "×", d: 0, acc: 100 * Math.pow(base, n) });
+/**
+ * free: how much is forgiven before the score starts to fall (even a careful hand cannot do better);
+ * scale: how fast it falls after that. Tuned so that a careful, deliberate visitor reaches 80–95%,
+ * a casual one 30–60%, and only a script gets 99%+.
+ */
+const P = (k: string, v: number, unit: string, d: number, scale: number, free = 0): Param => ({ k, v, unit, d, acc: machinePct(v - free, scale) });
+
+/** a finger is less exact than a mouse: touch gets its own allowances */
+export const touchIn = (phase: number) => getEvents().some((e) => e.p === phase && e.m === 1);
+const by = <T,>(touch: boolean, mouse: T, finger: T) => (touch ? finger : mouse);
+const COUNT = (k: string, n: number, base = 0.75): Param => ({ k, v: n, unit: "×", d: 0, acc: 100 * Math.pow(base, n) });
 
 /* ---------------------------------------------------------------- how the hand moved (all tests) */
 /**
@@ -35,7 +44,7 @@ const COUNT = (k: string, n: number, base = 0.6): Param => ({ k, v: n, unit: "×
  * tremor = mean sideways wobble off those straight lines (px), pauses = stops of 0.3–3 s mid-test.
  * A script moves in straight lines, without wobble, without stopping to think.
  */
-export function motionParams(phase: number): Param[] {
+export function motionParams(phase: number, pauseBase = 0.75): Param[] {
   const ev = getEvents().filter((e) => e.p === phase && e.k <= 3);
   const W = typeof innerWidth === "number" ? innerWidth : 1, H = typeof innerHeight === "number" ? innerHeight : 1;
   const pts = ev.map((e) => ({ x: e.x * W, y: e.y * H, t: e.t, k: e.k }));
@@ -69,18 +78,20 @@ export function motionParams(phase: number): Param[] {
   }
   const out: Param[] = [];
   if (chord > 0) {
-    out.push(P("path", ((len - chord) / chord) * 100, "%", 0, 8));
-    out.push(P("tremor", dev / Math.max(1, nDev), "px", 1, 2));
+    out.push(P("path", ((len - chord) / chord) * 100, "%", 0, 15, 3));
+    out.push(P("tremor", dev / Math.max(1, nDev), "px", 1, 3, 1));
   }
-  out.push(COUNT("pauses", pauses));
+  out.push(COUNT("pauses", pauses, pauseBase));
   return out;
 }
 const total = (ps: Param[]) => clamp(mean(ps.map((p) => p.acc)));
 
 /* ---------------------------------------------------------------- 1. checkbox */
 export function checkboxMetrics(offsetPx: number, holdMs: number, pathRatio: number | null) {
-  const params = [P("offset", offsetPx, "px", 1, 2), P("hold", holdMs, "ms", 0, 50)];
-  if (pathRatio != null) params.push(P("detour", (pathRatio - 1) * 100, "%", 0, 10));
+  const f = touchIn(0);
+  // a quick, deliberate click is about 60–90 ms; a tap about 80–120 ms
+  const params = [P("offset", offsetPx, "px", 1, by(f, 4, 7), by(f, 2, 4)), P("hold", holdMs, "ms", 0, by(f, 70, 90), by(f, 40, 60))];
+  if (pathRatio != null) params.push(P("detour", (pathRatio - 1) * 100, "%", 0, 15, 3));
   return { params, score: total(params) };
 }
 
@@ -91,7 +102,14 @@ export function gridMetrics(shown: number, taps: number[], offsets: number[]) {
   const iv = intervals(taps);
   const cv = iv.length >= 2 ? sd(iv) / (mean(iv) || 1) : 1;
   const off = offsets.length ? mean(offsets) : 20;
-  const params = [P("firstTap", firstDelay, "ms", 0, 250), P("rhythm", cv * 100, "%", 0, 8), P("tileOffset", off, "px", 1, 3), ...motionParams(1)];
+  const f = touchIn(1);
+  // the images have to be looked at, so the first ~0.4 s is free
+  const params = [
+    P("firstTap", firstDelay, "ms", 0, 700, 400),
+    P("rhythm", cv * 100, "%", 0, 15, 5),
+    P("tileOffset", off, "px", 1, by(f, 8, 12), by(f, 4, 8)),
+    ...motionParams(1, 0.85),
+  ];
   return { params, score: total(params) };
 }
 
@@ -101,9 +119,11 @@ export function keystrokeMetrics(shown: number, keys: number[], holds: number[] 
   const firstDelay = keys.length ? keys[0] - shown : 9999;
   const iv = intervals(keys);
   const jitter = iv.length >= 2 ? sd(iv) : 999;
-  const params = [P("firstKey", firstDelay, "ms", 0, 300), P("keyJitter", jitter, "ms", 0, 10)];
-  if (holds.length >= 2) params.push(P("keyHold", sd(holds), "ms", 0, 8));
-  params.push(COUNT("fixes", fixes, 0.5));
+  const f = touchIn(2);
+  // on a phone the field has to be tapped and the keyboard has to come up first
+  const params = [P("firstKey", firstDelay, "ms", 0, 800, by(f, 300, 900)), P("keyJitter", jitter, "ms", 0, by(f, 40, 60), by(f, 15, 30))];
+  if (holds.length >= 2) params.push(P("keyHold", sd(holds), "ms", 0, 20, by(f, 8, 15)));
+  params.push(COUNT("fixes", fixes, 0.6));
   return { params, score: total(params) };
 }
 
@@ -114,6 +134,7 @@ export interface Sample {
 }
 /** err: distance from the exact target at release · reversals: overshoot & correct · cv: speed variation */
 export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errScale: number, phase = 0) {
+  const f = phase ? touchIn(phase) : false;
   const end = s.length ? s[s.length - 1].v : 0;
   const err = Math.abs(end - target);
   // corrections: turning back by more than a small step from the furthest point reached —
@@ -161,9 +182,9 @@ export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errS
   }
   const cv = speeds.length >= 3 ? sd(speeds) / (mean(speeds) || 1) : 1;
   const params = [
-    P(unit === "px" ? "targetOffset" : "angleOffset", err, unit, 1, errScale),
-    { k: "reversals", v: reversals, unit: "×", d: 0, acc: 100 * Math.pow(0.5, reversals) },
-    P("speed", cv * 100, "%", 0, 20),
+    P(unit === "px" ? "targetOffset" : "angleOffset", err, unit, 1, by(f, errScale, errScale * 1.6), by(f, 0.5, 1)),
+    { k: "reversals", v: reversals, unit: "×", d: 0, acc: 100 * Math.pow(0.7, reversals) },
+    P("speed", cv * 100, "%", 0, by(f, 30, 40), by(f, 10, 15)),
     ...(phase ? motionParams(phase).filter((x) => x.k === "pauses") : []),
   ];
   return { params, score: total(params) };

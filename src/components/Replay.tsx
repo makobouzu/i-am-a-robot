@@ -323,7 +323,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         const sends = list.slice(plan.i0, plan.i1 + 1).filter((e) => (e.k === 3 && e.u) || (e.k === 1 && send && inside(send, e)));
         const misses = sends.slice(0, -1);
         const A0 = list[plan.i0].t;
-        const MK0 = 500, MKS = 110; // the machine: starts 0.5 s in, one key every 110 ms
+        const MK0 = 700, MKS = 260; // the machine: starts 0.7 s in, one key every 260 ms — even, not superhuman
         const mk = plan.keyLen || keysAll.filter((e) => !e.d).length;
         const yourEnd = Math.max(...keysAll.map((e) => ups.get(e.i ?? -1) ?? e.t));
         const A1 = Math.max(yourEnd, A0 + MK0 + mk * MKS) + 200;

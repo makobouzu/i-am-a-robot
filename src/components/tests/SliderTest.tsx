@@ -122,7 +122,7 @@ export default function SliderTest(p: TestProps) {
       setRound((n) => n + 1);
       return;
     }
-    const m = dragMetrics(samples.current, tx, "px", 1, 3);
+    const m = dragMetrics(samples.current, tx, "px", 3, 3);
     setStatus("ok");
     setTimeout(() => p.onDone({ id: "slide", ...m }), OK_MS);
   };
