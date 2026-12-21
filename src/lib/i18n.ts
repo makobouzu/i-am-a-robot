@@ -98,7 +98,7 @@ const en = {
   topRank: "The highest rank",
   rankList: "All ranks",
   rankListTitle: "Ranks",
-  rankCond: ["Robot % under 20", "Robot % 20–40", "Robot % 40–60", "Robot % 60–80", "Robot % 80 or more", "Every check at 99% or more"],
+  rankCond: ["robot % under 20", "robot % 20–40", "robot % 40–60", "robot % 60–80", "robot % 80+", "every check 99%+"],
   rankNow: "you",
   rankBestTag: "best",
   rankListNote: "Robot % overall is the geometric mean of the five checks, so one check done like a human pulls it down. Wrong answers, deletions, corrections and pauses cost the most.",

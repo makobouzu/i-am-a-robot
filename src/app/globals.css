@@ -408,3 +408,6 @@ button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
   .rlName { font-size: 16px; line-height: 24px; }
   .rlCond, .rankListNote { font-size: 14px; line-height: 20px; }
 }
+.pyramid { width: 100%; height: auto; display: block; }
+.pyName { font-size: 13px; font-weight: 700; }
+.pyCond { font-size: 11px; }

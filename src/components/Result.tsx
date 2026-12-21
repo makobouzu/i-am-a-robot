@@ -204,19 +204,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
             <header>
               <b>{t.rankListTitle}</b>
             </header>
-            <ol className="rankList">
-              {[...t.ranks.keys()].reverse().map((i) => (
-                <li key={i} className={i === rank ? "now" : ""}>
-                  <span className="rlNo">{i + 1}</span>
-                  <span className="rlName">{t.ranks[i]}</span>
-                  <span className="rlCond">{t.rankCond[i]}</span>
-                  <span className="rlTags">
-                    {i === rank && <em className="tagNow">{t.rankNow}</em>}
-                    {best && best.best === i && <em className="tagBest">{t.rankBestTag}</em>}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <Pyramid names={t.ranks} conds={t.rankCond} now={rank} />
             <p className="rankListNote">{t.rankListNote}</p>
             <div className="row one">
               <button className="primary" onClick={() => setRanks(false)}>{t.close}</button>
@@ -277,6 +265,45 @@ function Dial({ score, label }: { score: number; label: string }) {
       </g>
       <text x={cx} y={cy + 36} textAnchor="middle" className="dialNum">{score.toFixed(2)}</text>
       <text x={cx} y={cy + 50} textAnchor="middle" className="dialLabel">{label}</text>
+    </svg>
+  );
+}
+
+/**
+ * The ranks as a pyramid: the certified robot at the narrow top, the unmistakable human at the wide base.
+ * The band you reached is filled; the colours run from the machine's blue down to the human's red.
+ */
+function Pyramid({ names, conds, now }: { names: string[]; conds: string[]; now: number }) {
+  const N = names.length, W = 320, H = 300, top = 128, band = H / N;
+  const w = (y: number) => top + ((W - top) * y) / H;
+  const mix = (a: number[], b: number[], f: number) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const blue = [26, 115, 232], red = [217, 48, 37];
+  return (
+    <svg className="pyramid" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={names.map((n, i) => `${N - i}. ${n}`).join(", ")}>
+      {names
+        .map((_, i) => N - 1 - i) // top band = highest rank
+        .map((r, k) => {
+          const y0 = k * band, y1 = y0 + band;
+          const [a0, a1] = [(W - w(y0)) / 2, (W - w(y1)) / 2];
+          const c = mix(blue, red, k / (N - 1));
+          const on = r === now;
+          return (
+            <g key={r}>
+              <polygon
+                points={`${a0 + 1},${y0 + 1} ${W - a0 - 1},${y0 + 1} ${W - a1 - 1},${y1 - 1} ${a1 + 1},${y1 - 1}`}
+                fill={on ? `rgb(${c})` : `rgba(${c},0.12)`}
+                stroke={on ? `rgb(${c})` : `rgba(${c},0.35)`}
+                strokeWidth={on ? 2 : 1}
+              />
+              <text x={W / 2} y={y0 + band / 2 - 2} textAnchor="middle" className="pyName" fill={on ? "#fff" : "var(--fg)"}>
+                {names[r].replace(/\u200b/g, "")}
+              </text>
+              <text x={W / 2} y={y0 + band / 2 + 14} textAnchor="middle" className="pyCond" fill={on ? "#fff" : "var(--muted)"}>
+                {conds[r]}
+              </text>
+            </g>
+          );
+        })}
     </svg>
   );
 }
