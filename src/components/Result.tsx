@@ -20,8 +20,8 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const rank = rankOf(scores);
   const pct = robotPct(scores);
   // the headline: overall robot % — higher = more like a machine, the same way as every other number here
-  const robot = rank === RANKS - 1; // every check at PASS or above
-  const shown = robot ? 100 : Math.min(99, Math.round(pct));
+  const robot = rank === RANKS - 1; // the top rank: judged a robot
+  const shown = Math.round(pct);
   const scoreTxt = `${shown}%`;
   const next = toNext(scores);
   const gave = useMemo(() => tells(rows.flatMap((r, i) => (r.r ? r.r.params.map((pm) => ({ test: i, p: pm })) : []))), [rows]);
@@ -107,7 +107,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
               <i key={i} className={i <= rank ? "on" : ""} />
             ))}
           </span>
-          <span className="rankNext">{rank === RANKS - 1 ? t.topRank : next != null ? t.nextRank(next, t.ranks[rank + 1]) : t.nextTop(t.ranks[RANKS - 1])}</span>
+          <span className="rankNext">{next != null ? t.nextRank(next, t.ranks[rank + 1]) : t.topRank}</span>
           {world && above != null && world.n >= 2 && (
             <span className="worldBox">
               <Histogram bins={world.bins} at={pct} />

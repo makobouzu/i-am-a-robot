@@ -1,29 +1,28 @@
-import { PASS, overallRobot, type Param } from "./metrics";
+import { overallRobot, type Param } from "./metrics";
 
 /**
  * Ranks: how far a visitor got towards passing as a machine.
  * The overall "robot %" is the geometric mean of the five checks (a skipped check counts as 1%).
- * The top rank needs every check at PASS or above, the same rule as a 0.0 score.
+ * Below 50% you are plainly human; from there every 10 points is a rank, up to the robot at 90% and above.
  */
 export const RANKS = 6; // 0 … 5
-const STEPS = [20, 40, 60, 80]; // robot % where ranks 1–4 begin
+const STEPS = [50, 60, 70, 80, 90]; // robot % where ranks 1–5 begin
 
 export function robotPct(scores: number[]) {
   return overallRobot(scores);
 }
 
 export function rankOf(scores: number[]) {
-  if (scores.length && scores.every((s) => s >= PASS)) return 5;
   const m = robotPct(scores);
   let r = 0;
   for (const s of STEPS) if (m >= s) r++;
   return r;
 }
 
-/** robot % still needed for the next rank (null at the top, or when only "all checks ≥ PASS" is left) */
+/** robot % still needed for the next rank (null at the top) */
 export function toNext(scores: number[]) {
   const r = rankOf(scores);
-  if (r >= 4) return null;
+  if (r >= RANKS - 1) return null;
   return Math.max(1, Math.ceil(STEPS[r] - robotPct(scores)));
 }
 
