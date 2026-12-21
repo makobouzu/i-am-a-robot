@@ -208,8 +208,19 @@ export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errS
 
 /* ---------------------------------------------------------------- total */
 /** reCAPTCHA-style score: 1.00 = very likely human, 0.00 = very likely a bot (to two decimals) */
+/**
+ * Overall robot %: the geometric mean of the five checks. A script passes every one, so a single check done
+ * in a plainly human way drags the whole result down — an arithmetic mean would let four good checks hide it.
+ * (A check counts as at least 1% so that one zero does not erase the others.)
+ */
+export function overallRobot(machineScores: number[]) {
+  if (!machineScores.length) return 0;
+  const logs = machineScores.map((s) => Math.log(Math.max(1, Math.min(100, s)) / 100));
+  return 100 * Math.exp(mean(logs));
+}
+
 export function humanScore(machineScores: number[]) {
   if (machineScores.length && machineScores.every((s) => s >= PASS)) return 0;
-  const m = mean(machineScores) / 100;
+  const m = overallRobot(machineScores) / 100;
   return Math.max(0.01, Math.round((1 - m) * 100) / 100);
 }

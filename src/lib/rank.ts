@@ -1,15 +1,15 @@
-import { PASS, mean, type Param } from "./metrics";
+import { PASS, overallRobot, type Param } from "./metrics";
 
 /**
  * Ranks: how far a visitor got towards passing as a machine.
- * The overall "robot %" is the mean of the five checks (a skipped check counts as 0).
+ * The overall "robot %" is the geometric mean of the five checks (a skipped check counts as 1%).
  * The top rank needs every check at PASS or above, the same rule as a 0.0 score.
  */
 export const RANKS = 6; // 0 … 5
 const STEPS = [20, 40, 60, 80]; // robot % where ranks 1–4 begin
 
 export function robotPct(scores: number[]) {
-  return mean(scores);
+  return overallRobot(scores);
 }
 
 export function rankOf(scores: number[]) {
