@@ -211,12 +211,12 @@ export default function App() {
                 <small>{t.privacy}</small>
               </span>
             </div>
-            <p className={`startHint ${phase === "flagged" ? "flag" : ""}`}>{phase === "flagged" ? t.cbNext : phase === "intro" ? t.start : t.checking}</p>
             {phase === "intro" && (
               <p className="robotTip landingTip">
                 <b>{t.tipLabel}</b> {t.tips[0]}
               </p>
             )}
+            <p className={`startHint ${phase === "flagged" ? "flag" : ""}`}>{phase === "flagged" ? t.cbNext : phase === "intro" ? t.start : t.checking}</p>
           </div>
         )}
 
