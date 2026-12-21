@@ -33,8 +33,10 @@ export function toNext(scores: number[]) {
  */
 export function tells(all: { test: number; p: Param }[], max = 3) {
   return all
-    .filter((x) => x.p.acc < 70)
-    .sort((a, b) => a.p.acc - b.p.acc)
+    // clearly human: far from a machine, or any slip a script never makes (wrong answer, deletion, correction…)
+    .filter((x) => x.p.acc < 70 || ((x.p as { f?: number }).f && x.p.v > 0))
+    // slips first (they are the plainest tells), then the measurements furthest from a machine
+    .sort((a, b) => Number(!!(b.p as { f?: number }).f) - Number(!!(a.p as { f?: number }).f) || a.p.acc - b.p.acc)
     .slice(0, max);
 }
 

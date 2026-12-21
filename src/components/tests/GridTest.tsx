@@ -90,7 +90,7 @@ export default function GridTest(p: TestProps) {
       return;
     }
     taps.current.push(e.timeStamp);
-    const m = gridMetrics(shown.current, taps.current, offs.current);
+    const m = gridMetrics(shown.current, taps.current, offs.current, round);
     setStatus("ok");
     setTimeout(() => p.onDone({ id: "grid", ...m }), OK_MS);
   };

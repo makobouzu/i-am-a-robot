@@ -44,7 +44,7 @@ const COUNT = (k: string, n: number, base = 0.75): Param => ({ k, v: n, unit: "�
  * tremor = mean sideways wobble off those straight lines (px), pauses = stops of 0.3–3 s mid-test.
  * A script moves in straight lines, without wobble, without stopping to think.
  */
-export function motionParams(phase: number, pauseBase = 0.75): Param[] {
+export function motionParams(phase: number, pauseBase = 0.75, pauseCost = 0): Param[] {
   const ev = getEvents().filter((e) => e.p === phase && e.k <= 3);
   const W = typeof innerWidth === "number" ? innerWidth : 1, H = typeof innerHeight === "number" ? innerHeight : 1;
   const pts = ev.map((e) => ({ x: e.x * W, y: e.y * H, t: e.t, k: e.k }));
@@ -81,10 +81,21 @@ export function motionParams(phase: number, pauseBase = 0.75): Param[] {
     out.push(P("path", ((len - chord) / chord) * 100, "%", 0, 15, 3));
     out.push(P("tremor", dev / Math.max(1, nDev), "px", 1, 3, 1));
   }
-  out.push(COUNT("pauses", pauses, pauseBase));
+  out.push(pauseCost ? FAULT("pauses", pauses, pauseCost) : COUNT("pauses", pauses, pauseBase));
   return out;
 }
-const total = (ps: Param[]) => clamp(mean(ps.map((p) => p.acc)));
+/**
+ * A check's machine%: the mean of its continuous measurements (how exact, how even), multiplied by a penalty
+ * for every slip a script never makes — a wrong answer, a deleted character, a correction, a pause to think.
+ * Those are counted with "fault" params (f > 0 = how much each one costs) and do not join the mean.
+ */
+const FAULT = (k: string, n: number, cost: number): Param & { f: number } => ({ k, v: n, unit: "×", d: 0, acc: 100 * Math.pow(1 - cost, n), f: cost });
+const total = (ps: Param[]) => {
+  const faults = ps.filter((p) => (p as { f?: number }).f);
+  const cont = ps.filter((p) => !(p as { f?: number }).f);
+  const base = cont.length ? mean(cont.map((p) => p.acc)) : 100;
+  return clamp(faults.reduce((s, p) => s * (p.acc / 100), base));
+};
 
 /* ---------------------------------------------------------------- 1. checkbox */
 export function checkboxMetrics(offsetPx: number, holdMs: number, pathRatio: number | null) {
@@ -97,7 +108,7 @@ export function checkboxMetrics(offsetPx: number, holdMs: number, pathRatio: num
 
 /* ---------------------------------------------------------------- 2. image grid */
 /** taps: timestamps of each tile tap and the final VERIFY; shown: when the grid appeared */
-export function gridMetrics(shown: number, taps: number[], offsets: number[]) {
+export function gridMetrics(shown: number, taps: number[], offsets: number[], misses = 0) {
   const firstDelay = taps.length ? taps[0] - shown : 9999;
   const iv = intervals(taps);
   const cv = iv.length >= 2 ? sd(iv) / (mean(iv) || 1) : 1;
@@ -110,12 +121,13 @@ export function gridMetrics(shown: number, taps: number[], offsets: number[]) {
     P("tileOffset", off, "px", 1, by(f, 8, 12), by(f, 4, 8)),
     ...motionParams(1, 0.85),
   ];
+  if (misses) params.push(FAULT("misses", misses, 0.3));
   return { params, score: total(params) };
 }
 
 /* ---------------------------------------------------------------- 3. distorted text */
 /** holds: how long each key was held down · fixes: deletions (a script does not make typos) */
-export function keystrokeMetrics(shown: number, keys: number[], holds: number[] = [], fixes = 0) {
+export function keystrokeMetrics(shown: number, keys: number[], holds: number[] = [], fixes = 0, misses = 0) {
   const firstDelay = keys.length ? keys[0] - shown : 9999;
   const iv = intervals(keys);
   const jitter = iv.length >= 2 ? sd(iv) : 999;
@@ -123,7 +135,9 @@ export function keystrokeMetrics(shown: number, keys: number[], holds: number[] 
   // on a phone the field has to be tapped and the keyboard has to come up first
   const params = [P("firstKey", firstDelay, "ms", 0, 800, by(f, 300, 900)), P("keyJitter", jitter, "ms", 0, by(f, 40, 60), by(f, 15, 30))];
   if (holds.length >= 2) params.push(P("keyHold", sd(holds), "ms", 0, 20, by(f, 8, 15)));
-  params.push(COUNT("fixes", fixes, 0.6));
+  // a script neither mistypes nor sends a wrong answer
+  params.push(FAULT("fixes", fixes, 0.2));
+  if (misses) params.push(FAULT("misses", misses, 0.35));
   return { params, score: total(params) };
 }
 
@@ -133,7 +147,7 @@ export interface Sample {
   t: number;
 }
 /** err: distance from the exact target at release · reversals: overshoot & correct · cv: speed variation */
-export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errScale: number, phase = 0) {
+export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errScale: number, phase = 0, misses = 0) {
   const f = phase ? touchIn(phase) : false;
   const end = s.length ? s[s.length - 1].v : 0;
   const err = Math.abs(end - target);
@@ -183,10 +197,12 @@ export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errS
   const cv = speeds.length >= 3 ? sd(speeds) / (mean(speeds) || 1) : 1;
   const params = [
     P(unit === "px" ? "targetOffset" : "angleOffset", err, unit, 1, by(f, errScale, errScale * 1.6), by(f, 0.5, 1)),
-    { k: "reversals", v: reversals, unit: "×", d: 0, acc: 100 * Math.pow(0.7, reversals) },
     P("speed", cv * 100, "%", 0, by(f, 30, 40), by(f, 10, 15)),
-    ...(phase ? motionParams(phase).filter((x) => x.k === "pauses") : []),
+    // overshooting and coming back, stopping to think, dropping it in the wrong place: a script does none
+    FAULT("reversals", reversals, 0.2),
+    ...(phase ? motionParams(phase, 0.75, 0.15).filter((x) => x.k === "pauses") : []),
   ];
+  if (misses) params.push(FAULT("misses", misses, 0.3));
   return { params, score: total(params) };
 }
 

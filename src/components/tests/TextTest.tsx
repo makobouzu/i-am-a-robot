@@ -36,8 +36,7 @@ export default function TextTest(p: TestProps) {
     keys.current = [];
     holds.current = [];
     downs.current.clear();
-    fixes.current = 0;
-    setTyped("");
+    setTyped(""); // deletions keep counting across a wrong answer
   }, [round]);
 
   const verify = () => {
@@ -49,7 +48,7 @@ export default function TextTest(p: TestProps) {
       return;
     }
     input.current?.blur();
-    const m = keystrokeMetrics(shown.current, keys.current, holds.current, fixes.current);
+    const m = keystrokeMetrics(shown.current, keys.current, holds.current, fixes.current, round);
     setStatus("ok");
     setTimeout(() => p.onDone({ id: "text", ...m }), OK_MS);
   };
