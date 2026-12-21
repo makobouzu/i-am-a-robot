@@ -47,7 +47,9 @@ const en = {
 
   // the reveal
   judging: "Calculating your score…",
-  scoreLabel: "Your score",
+  scoreLabel: "Overall robot %",
+  dialHuman: "human",
+  dialRobot: "robot",
   human: "Very likely a human",
   bot: "Very likely a robot",
   denied: "Access denied.",
@@ -163,7 +165,7 @@ const en = {
   share: "Share",
   again: "Try again",
   copied: "Copied",
-  shareText: (s: string) => `My bot-detection score: ${s}. I tried to pass as a robot.`,
+  shareText: (s: string) => `I tried to pass as a robot: ${s} robot.`,
 
   aboutTitle: "About the work",
   creditTitle: "Credits",
@@ -220,7 +222,9 @@ const ja: Dict = {
   rotHint: "まっすぐ立つまでスライダーを動かしてください。",
 
   judging: "スコアを計算しています…",
-  scoreLabel: "あなたのスコア",
+  scoreLabel: "総合ロボット度",
+  dialHuman: "人間",
+  dialRobot: "ロボット",
   human: "人間の可能性が非常に高い",
   bot: "ロボットの可能性が非常に高い",
   denied: "アクセスは拒否されました。",
@@ -337,7 +341,7 @@ const ja: Dict = {
   share: "シェア",
   again: "もう一度",
   copied: "コピーしました",
-  shareText: (s) => `私のボット判定スコアは ${s}。ロボットのフリをしてみた。`,
+  shareText: (s) => `ロボットのフリをしてみた結果、ロボット度 ${s}。`,
 
   aboutTitle: "作品について",
   creditTitle: "クレジット",

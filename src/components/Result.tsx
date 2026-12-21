@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { T } from "@/lib/i18n";
-import { fmt, humanScore, type Param } from "@/lib/metrics";
+import { fmt, type Param } from "@/lib/metrics";
 import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
 import { RANKS, bestRank, percentAbove, rankOf, robotPct, tells, toNext } from "@/lib/rank";
@@ -15,13 +15,14 @@ const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.uni
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
   const { t } = p;
   const rows = ORDER.map((id, i) => ({ id, name: t.names[i], r: p.results.find((x) => x.id === id) }));
-  const score = humanScore(rows.map((r) => r.r?.score ?? 0)); // skipped = 0% machine
-  const robot = score === 0;
-  const scoreTxt = score.toFixed(2);
   const stats = useMemo(() => observerStats(), []);
-  const scores = rows.map((r) => r.r?.score ?? 0);
+  const scores = rows.map((r) => r.r?.score ?? 0); // skipped = 0% machine
   const rank = rankOf(scores);
   const pct = robotPct(scores);
+  // the headline: overall robot % — higher = more like a machine, the same way as every other number here
+  const robot = rank === RANKS - 1; // every check at PASS or above
+  const shown = robot ? 100 : Math.min(99, Math.round(pct));
+  const scoreTxt = `${shown}%`;
   const next = toNext(scores);
   const [best, setBest] = useState<{ best: number; isNew: boolean } | null>(null);
   useEffect(() => setBest(bestRank(rank)), [rank]);
@@ -93,7 +94,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
     <section className={`reveal ${robot ? "robot" : "human"}`}>
       <div className="figures">
         <div className="dialBox">
-          <Dial score={score} label={t.scoreLabel} />
+          <Dial value={shown / 100} text={scoreTxt} label={t.scoreLabel} ends={[t.dialHuman, t.dialRobot]} />
           <div className="verdictText">
             <b>{robot ? t.bot : t.human}</b>
           </div>
@@ -233,23 +234,23 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   );
 }
 
-/** Speedometer-style dial for the 0.0–1.0 score: robot (blue) on the left, human (red) on the right. */
-function Dial({ score, label }: { score: number; label: string }) {
+/** Speedometer-style dial for the overall robot %: human (red) on the left, robot (blue) on the right. */
+function Dial({ value, text, label, ends }: { value: number; text: string; label: string; ends: [string, string] }) {
   const R = 78, cx = 100, cy = 98;
   const pt = (f: number, r = R) => {
     const a = Math.PI * (1 - f);
     return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
   };
   const [x0, y0] = pt(0), [x1, y1] = pt(1);
-  const [nx, ny] = pt(score, R - 14);
+  const [nx, ny] = pt(value, R - 14);
   const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
   return (
-    <svg className="scoreDial" viewBox="0 0 200 152" role="img" aria-label={`${label}: ${score.toFixed(2)}`}>
+    <svg className="scoreDial" viewBox="0 0 200 152" role="img" aria-label={`${label}: ${text}`}>
       <defs>
         <linearGradient id="dialGrad" x1="0" x2="1">
-          <stop offset="0" stopColor="var(--machine)" />
+          <stop offset="0" stopColor="var(--human)" />
           <stop offset="0.5" stopColor="#c9c9d6" />
-          <stop offset="1" stopColor="var(--human)" />
+          <stop offset="1" stopColor="var(--machine)" />
         </linearGradient>
       </defs>
       <path d={`M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke="url(#dialGrad)" strokeWidth="12" strokeLinecap="round" />
@@ -257,13 +258,15 @@ function Dial({ score, label }: { score: number; label: string }) {
         const [a, b] = pt(f, R + 10), [c, d] = pt(f, R + (Math.round(f * 10) % 5 === 0 ? 17 : 13));
         return <line key={f} x1={a} y1={b} x2={c} y2={d} stroke="var(--muted)" strokeWidth={f === 0 || f === 0.5 || f === 1 ? 1.4 : 0.8} />;
       })}
-      <text x={x0} y={cy + 16} textAnchor="middle" className="dialEnd">0.0</text>
-      <text x={x1} y={cy + 16} textAnchor="middle" className="dialEnd">1.0</text>
-      <g className="needle" style={{ transformOrigin: `${cx}px ${cy}px`, ["--sweep" as string]: `${-score * 180}deg` }}>
+      <text x={x0} y={cy + 16} textAnchor="middle" className="dialEnd">{ends[0]}</text>
+      <text x={x1} y={cy + 16} textAnchor="middle" className="dialEnd">{ends[1]}</text>
+      <g className="needle" style={{ transformOrigin: `${cx}px ${cy}px`, ["--sweep" as string]: `${-value * 180}deg` }}>
         <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" />
         <circle cx={cx} cy={cy} r="6" fill="var(--fg)" />
       </g>
-      <text x={cx} y={cy + 36} textAnchor="middle" className="dialNum">{score.toFixed(2)}</text>
+      <text x={cx} y={cy + 36} textAnchor="middle" className="dialNum" style={{ fill: value >= 0.5 ? "var(--machine)" : "var(--human)" }}>
+        {text}
+      </text>
       <text x={cx} y={cy + 50} textAnchor="middle" className="dialLabel">{label}</text>
     </svg>
   );
@@ -352,7 +355,7 @@ async function certificate(o: {
   c.height = H;
   const g = c.getContext("2d")!;
   const navy = "#1c2b4a", gold = "#a8874a", ink = "#22252b", dim = "#6b6f78";
-  const accent = o.robot ? "#1a73e8" : "#c5221f";
+  const accent = o.robot ? "#1a73e8" : "#c5221f"; // HUMAN DETECTED stays red until every check passes
   const S = (w: number, px: number, it = false) => `${it ? "italic " : ""}${w} ${px}px ${serif}`;
   const N = (w: number, px: number) => `${w} ${px}px ${sans}`;
   const center = (txt: string, y: number, font: string, color = ink, maxW = W - 240) => {
@@ -528,6 +531,7 @@ async function certificate(o: {
   g.font = S(700, 34);
   g.textAlign = "center";
   g.textBaseline = "middle";
+  if (o.scoreTxt.length > 3) g.font = S(700, 28);
   g.fillText(o.scoreTxt, 0, 2);
   g.restore();
 
