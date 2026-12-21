@@ -40,6 +40,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const above = world ? percentAbove(world.bins, pct) : null;
   const [replay, setReplay] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [ranks, setRanks] = useState(false);
   const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
   const [copied, setCopied] = useState(false);
   const [cert, setCert] = useState<{ blob: Blob; url: string } | null>(null);
@@ -98,7 +99,9 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           </div>
         </div>
         <div className="rankBox">
-          <span className="rankLabel">{t.rankLabel(rank + 1, RANKS)}</span>
+          <button type="button" className="rankLabel" onClick={() => setRanks(true)} aria-haspopup="dialog">
+            {t.rankLabel(rank + 1, RANKS)} · <u>{t.rankList}</u>
+          </button>
           <b className="rankName">{t.ranks[rank]}</b>
           <span className="pips" aria-hidden>
             {Array.from({ length: RANKS }, (_, i) => (
@@ -194,6 +197,33 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
       </div>
 
       {replay && <Replay t={t} onClose={() => setReplay(false)} />}
+
+      {ranks && (
+        <div className="replaySheet" role="dialog" aria-modal="true" aria-label={t.rankListTitle} onClick={(e) => e.target === e.currentTarget && setRanks(false)}>
+          <div className="replayCard rankCard">
+            <header>
+              <b>{t.rankListTitle}</b>
+            </header>
+            <ol className="rankList">
+              {[...t.ranks.keys()].reverse().map((i) => (
+                <li key={i} className={i === rank ? "now" : ""}>
+                  <span className="rlNo">{i + 1}</span>
+                  <span className="rlName">{t.ranks[i]}</span>
+                  <span className="rlCond">{t.rankCond[i]}</span>
+                  <span className="rlTags">
+                    {i === rank && <em className="tagNow">{t.rankNow}</em>}
+                    {best && best.best === i && <em className="tagBest">{t.rankBestTag}</em>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="rankListNote">{t.rankListNote}</p>
+            <div className="row one">
+              <button className="primary" onClick={() => setRanks(false)}>{t.close}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {certOpen && (
         <div

@@ -385,3 +385,26 @@ a { color: var(--machine); }
   .featureText span { font-size: 14px; line-height: 20px; }
 }
 .replayLegend .miss::before { content: ""; display: inline-block; width: 0; height: 12px; margin-right: 6px; vertical-align: middle; border-left: 2px dashed var(--human); }
+
+/* rank titles: break only where the title allows (\u200b) */
+.rankName, .rankNext { word-break: keep-all; overflow-wrap: anywhere; }
+button.rankLabel { padding: 0; min-height: 24px; color: var(--muted); background: none; border: 0; font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; }
+button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
+.rankCard { gap: 16px; }
+.rankList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rankList li { display: grid; grid-template-columns: 24px 1fr auto; grid-template-areas: "no name tags" "no cond tags"; column-gap: 8px; align-items: center; padding: 8px; border-radius: 8px; border: 1px solid var(--line); }
+.rankList li.now { border-color: var(--machine); background: color-mix(in srgb, var(--machine) 8%, var(--card)); }
+.rlNo { grid-area: no; font-size: 14px; font-weight: 700; color: var(--muted); text-align: center; }
+.rlName { grid-area: name; font-size: 14px; font-weight: 700; line-height: 20px; word-break: keep-all; overflow-wrap: anywhere; }
+.rlCond { grid-area: cond; font-size: 12px; line-height: 16px; color: var(--muted); }
+.rlTags { grid-area: tags; display: grid; gap: 4px; justify-items: end; }
+.rlTags em { font-style: normal; font-size: 12px; line-height: 16px; padding: 0 8px; border-radius: 8px; white-space: nowrap; }
+.tagNow { background: var(--machine); color: #fff; }
+.tagBest { border: 1px solid var(--machine); color: var(--machine); }
+.rankListNote { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.replayCard .row.one { grid-template-columns: 1fr; }
+@media (min-width: 760px) and (min-height: 640px) {
+  button.rankLabel { font-size: 14px; line-height: 20px; }
+  .rlName { font-size: 16px; line-height: 24px; }
+  .rlCond, .rankListNote { font-size: 14px; line-height: 20px; }
+}
