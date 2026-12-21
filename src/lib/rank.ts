@@ -11,9 +11,11 @@ const STEPS = [50, 60, 70, 80, 90]; // robot % where ranks 1–5 begin
 export function robotPct(scores: number[]) {
   return overallRobot(scores);
 }
+/** the whole number shown on screen: ranks are judged on exactly this, so 50% is never "under 50" */
+export const robotShown = (scores: number[]) => Math.round(robotPct(scores));
 
 export function rankOf(scores: number[]) {
-  const m = robotPct(scores);
+  const m = robotShown(scores);
   let r = 0;
   for (const s of STEPS) if (m >= s) r++;
   return r;
@@ -23,7 +25,7 @@ export function rankOf(scores: number[]) {
 export function toNext(scores: number[]) {
   const r = rankOf(scores);
   if (r >= RANKS - 1) return null;
-  return Math.max(1, Math.ceil(STEPS[r] - robotPct(scores)));
+  return STEPS[r] - robotShown(scores);
 }
 
 /**

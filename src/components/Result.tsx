@@ -5,7 +5,7 @@ import type { T } from "@/lib/i18n";
 import { fmt, type Param } from "@/lib/metrics";
 import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
-import { RANKS, percentAbove, rankOf, robotPct, tells, toNext } from "@/lib/rank";
+import { RANKS, percentAbove, robotShown, rankOf, robotPct, tells, toNext } from "@/lib/rank";
 import Replay from "./Replay";
 
 const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
@@ -21,7 +21,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const pct = robotPct(scores);
   // the headline: overall robot % — higher = more like a machine, the same way as every other number here
   const robot = rank === RANKS - 1; // the top rank: judged a robot
-  const shown = Math.round(pct);
+  const shown = robotShown(scores);
   const scoreTxt = `${shown}%`;
   const next = toNext(scores);
   const gave = useMemo(() => tells(rows.flatMap((r, i) => (r.r ? r.r.params.map((pm) => ({ test: i, p: pm })) : []))), [rows]);
