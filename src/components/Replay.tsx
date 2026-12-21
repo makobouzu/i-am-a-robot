@@ -21,6 +21,8 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
   const [count, setCount] = useState(5);
   const [label, setLabel] = useState("");
   const [done, setDone] = useState(false);
+  const [touch, setTouch] = useState(false);
+  const [keys, setKeys] = useState(false);
 
   useEffect(() => {
     const c = ref.current;
@@ -31,7 +33,12 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
     const all = getEvents();
     const firstTest = all.findIndex((e) => e.p > 0);
     const after = firstTest < 0 ? -1 : all.findIndex((e, i) => i > firstTest && e.p === 0);
-    const list = all.slice(0, after > 0 ? after : all.length);
+    // page scroll: put every event in the coordinates of its check's screen picture
+    const list = all.slice(0, after > 0 ? after : all.length).map((e) => {
+      const L = getLayout(e.p);
+      const dy = ((e.s ?? 0) - (L?.sy ?? 0)) / (L?.vh ?? innerHeight);
+      return dy ? { ...e, y: e.y + dy } : e;
+    });
     if (!list.length) return void setDone(true);
 
     // timeline at real speed, pauses ≤ 1.5 s
@@ -68,7 +75,8 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       view: { x: number; y: number; w: number; h: number };
       vw: number;
       vh: number;
-      way: { p: Pt; t: number; v?: number }[]; // machine: position (and control value) at time
+      way: { p: Pt; t: number; v?: number; tap?: Ev }[]; // machine: position (and control value) at time; tap = your press it answers
+      touch: boolean;
       drag: null | { kind: "slide" | "rot"; target: number; max: number; track: Shape; thumb: Shape };
     };
     const center = (s: Shape): Pt => ({ x: s.x + s.w / 2, y: s.y + s.h / 2 });
@@ -92,7 +100,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       }
       // machine: the same presses, at each control's centre, evenly spaced over your time
       const ev = list.slice(i0, i1 + 1);
-      const pts: { p: Pt; v?: number }[] = [{ p: { x: ev[0].x, y: ev[0].y } }];
+      const pts: { p: Pt; v?: number; tap?: Ev }[] = [{ p: { x: ev[0].x, y: ev[0].y } }];
       const hits = shapes.filter((s) => s.k === "box" || s.k === "cell" || s.k === "btn" || s.k === "input");
       for (const e of ev) {
         if (e.k !== 1) continue;
@@ -105,23 +113,28 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           break; // one clean drag is all a script needs
         }
         const hit = hits.filter((s) => inside(s, e)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
-        pts.push({ p: hit ? center(hit) : { x: e.x, y: e.y } });
+        pts.push({ p: hit ? center(hit) : { x: e.x, y: e.y }, tap: e });
       }
       const T0 = tl[i0], T1 = Math.max(tl[i1], T0 + 1);
       const way = pts.map((q, k) => ({ ...q, t: T0 + ((T1 - T0) * k) / Math.max(1, pts.length - 1) }));
-      plans.push({ ph, i0, i1, shapes, view, vw, vh, way, drag });
+      plans.push({ ph, i0, i1, shapes, view, vw, vh, way, drag, touch: ev.some((e) => e.m) });
     }
 
     setCount(plans.length);
     const plan = plans[Math.min(step, plans.length - 1)];
     setLabel(`${plan.ph + 1} / 5 · ${t.names[plan.ph]}`);
+    setTouch(plan.touch);
+    setKeys(list.slice(plan.i0, plan.i1 + 1).some((e) => e.k === 3));
     let raf = 0;
     const t0 = performance.now();
     const draw = (now: number) => {
       const at = tl[plan.i0] + (now - t0);
       let n = plan.i0;
       while (n <= plan.i1 && tl[n] <= at) n++;
-      const cur = list[Math.max(plan.i0, n - 1)];
+      // the pointer now (key and scroll events do not move it)
+      let ci = Math.max(plan.i0, n - 1);
+      while (ci > plan.i0 && list[ci].k > 2) ci--;
+      const cur = list[ci];
 
       // fit this check's frame into the canvas
       const { view, vw, vh } = plan;
@@ -264,29 +277,85 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         knob(yourV, red, false);
       }
 
-      // keys: an even beat (blue) against your rhythm (red), under the text field
+      // a strip of beats: the machine's even ones (blue, top) over yours (red, bottom)
+      const strip = (x0: number, x1: number, y0: number, title: string) => {
+        g.fillStyle = muted;
+        g.font = `11px ${font}`;
+        g.fillText(title, x0, y0 - 4, x1 - x0);
+        g.strokeStyle = line;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(x0, y0 + 14.5);
+        g.lineTo(x1, y0 + 14.5);
+        g.stroke();
+      };
+
+      // keys: how long each was held (bar length), deletions as ×, against an even beat
       const keysAll = list.slice(plan.i0, plan.i1 + 1).filter((e) => e.k === 3);
       if (keysAll.length > 1) {
         const inp = plan.shapes.find((s) => s.k === "input");
         const [ix, iy, iw, ih] = inp ? R(inp) : [ox + 16, oy + fh * 0.6, fw - 32, 0];
-        const k0 = keysAll[0].t, kspan = Math.max(1, keysAll[keysAll.length - 1].t - k0);
-        const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 8;
-        const typed = seg.filter((e) => e.k === 3).length;
+        const ups = new Map<number, number>();
+        for (let i = plan.i0; i <= plan.i1; i++) if (list[i].k === 4 && list[i].i != null) ups.set(list[i].i!, list[i].t);
+        const k0 = keysAll[0].t;
+        const kEnd = Math.max(...keysAll.map((e) => ups.get(e.i ?? -1) ?? e.t));
+        const kspan = Math.max(1, kEnd - k0);
+        const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 24;
+        const tx = (tt: number) => L + ((Rr - L) * (tt - k0)) / kspan;
+        strip(L, Rr, yk, t.replayKeys);
         g.fillStyle = blue;
         keysAll.forEach((_, i) => {
           const due = tl[plan.i0] + ((tl[plan.i1] - tl[plan.i0]) * (i + 1)) / (keysAll.length + 1);
-          if (at >= due) g.fillRect(L + ((Rr - L) * i) / (keysAll.length - 1) - 1, yk, 2, 12);
+          if (at >= due) g.fillRect(L + ((Rr - L) * i) / Math.max(1, keysAll.length - 1) - 1, yk, 2, 12);
         });
-        g.fillStyle = red;
-        keysAll.slice(0, typed).forEach((e) => g.fillRect(L + ((Rr - L) * (e.t - k0)) / kspan - 1.5, yk + 16, 3, 12));
+        let chars = 0;
+        for (const e of seg) {
+          if (e.k !== 3) continue;
+          const x = tx(e.t);
+          const upT = ups.get(e.i ?? -1);
+          const shownUp = upT != null && upT <= list[Math.max(plan.i0, n - 1)].t ? upT : list[Math.max(plan.i0, n - 1)].t;
+          if (e.d) {
+            chars = Math.max(0, chars - 1);
+            g.strokeStyle = red;
+            g.lineWidth = 2;
+            g.beginPath();
+            g.moveTo(x - 5, yk + 17);
+            g.lineTo(x + 5, yk + 29);
+            g.moveTo(x + 5, yk + 17);
+            g.lineTo(x - 5, yk + 29);
+            g.stroke();
+          } else {
+            chars++;
+            g.fillStyle = red;
+            g.fillRect(x - 1.5, yk + 17, Math.max(3, tx(shownUp) - x), 12);
+          }
+        }
         if (inp) {
           g.fillStyle = muted;
-          for (let i = 0; i < Math.min(typed, 24); i++) {
+          for (let i = 0; i < Math.min(chars, 24); i++) {
             g.beginPath();
             g.arc(ix + 12 + i * 10, iy + ih / 2, 2.5, 0, Math.PI * 2);
             g.fill();
           }
         }
+      }
+
+      // taps: when you pressed, against an even beat — at the top of the screen picture
+      const taps = w.filter((q) => q.tap);
+      if (taps.length > 2 && !plan.drag && keysAll.length < 2) {
+        const [fx, fy, fwid] = (() => {
+          const f = plan.shapes.find((s) => s.k === "frame");
+          return f ? R(f) : [ox, oy, fw];
+        })();
+        const L = fx + 16, Rr = fx + fwid - 16, yk = fy + 24;
+        const a0 = taps[0].tap!.t, a1 = Math.max(a0 + 1, taps[taps.length - 1].tap!.t);
+        strip(L, Rr, yk, t.replayTaps);
+        g.fillStyle = blue;
+        taps.forEach((q, i) => {
+          if (q.t <= at) g.fillRect(L + ((Rr - L) * i) / (taps.length - 1) - 1, yk, 2, 12);
+        });
+        g.fillStyle = red;
+        for (const q of taps) if (q.tap!.t <= cur.t) g.fillRect(L + ((Rr - L) * (q.tap!.t - a0)) / (a1 - a0) - 1.5, yk + 17, 3, 12);
       }
 
       // ---- the machine: its straight, dashed path and its cursor
@@ -312,43 +381,62 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       g.arc(X(mp.x), Y(mp.y), 6, 0, Math.PI * 2);
       g.stroke();
 
-      // ---- you: the trail, your presses and your pauses
+      // ---- you: the trail (with a finger, only while it touched the screen), presses and pauses
       g.strokeStyle = red;
       g.lineWidth = 2;
       g.lineJoin = "round";
       g.beginPath();
       let started = false;
       for (const e of seg) {
-        if (e.k === 3) continue;
-        if (!started) g.moveTo(X(e.x), Y(e.y));
+        if (e.k > 2) continue;
+        if (!started || (e.m && e.k === 1)) g.moveTo(X(e.x), Y(e.y));
         else g.lineTo(X(e.x), Y(e.y));
         started = true;
       }
       g.stroke();
+      // each press: its distance from the centre of what it pressed
+      for (const q of taps) {
+        const e = q.tap!;
+        if (e.t > cur.t) break;
+        g.strokeStyle = red;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(X(e.x), Y(e.y));
+        g.lineTo(X(q.p.x), Y(q.p.y));
+        g.stroke();
+      }
       g.fillStyle = red;
       for (const e of downs) {
         g.beginPath();
-        g.arc(X(e.x), Y(e.y), 3.5, 0, Math.PI * 2);
+        g.arc(X(e.x), Y(e.y), plan.touch ? 5 : 3.5, 0, Math.PI * 2);
         g.fill();
       }
-      if (cur.k !== 3) {
-        if (n <= plan.i1 && n > plan.i0) {
-          const wait = at - tl[n - 1];
-          const real = list[n].t - list[n - 1].t;
-          if (real > 300 && wait > 60) {
-            const r = 6 + Math.min(1, wait / 500) * 18;
-            g.strokeStyle = red;
-            g.globalAlpha = 0.5;
-            g.beginPath();
-            g.arc(X(cur.x), Y(cur.y), r, 0, Math.PI * 2);
-            g.stroke();
-            g.globalAlpha = 1;
-            g.font = `12px ${font}`;
-            g.fillText(`${(Math.min(real, wait * 2) / 1000).toFixed(1)} s`, X(cur.x) + r + 4, Y(cur.y) + 4);
-          }
+      // a finger lifted: no position until the next touch, so show where it last was, hollow
+      const lifted = plan.touch && cur.k === 2;
+      if (n <= plan.i1 && n > plan.i0) {
+        const wait = at - tl[n - 1];
+        const real = list[n].t - list[n - 1].t;
+        if (real > 300 && wait > 60) {
+          const r = 6 + Math.min(1, wait / 500) * 18;
+          g.strokeStyle = red;
+          g.globalAlpha = 0.5;
+          g.beginPath();
+          g.arc(X(cur.x), Y(cur.y), r, 0, Math.PI * 2);
+          g.stroke();
+          g.globalAlpha = 1;
+          g.fillStyle = red;
+          g.font = `12px ${font}`;
+          g.fillText(`${(Math.min(real, wait) / 1000).toFixed(1)} s`, X(cur.x) + r + 4, Y(cur.y) + 4);
         }
-        g.beginPath();
-        g.arc(X(cur.x), Y(cur.y), 5, 0, Math.PI * 2);
+      }
+      g.beginPath();
+      g.arc(X(cur.x), Y(cur.y), 5, 0, Math.PI * 2);
+      if (lifted) {
+        g.strokeStyle = red;
+        g.lineWidth = 2;
+        g.stroke();
+      } else {
+        g.fillStyle = red;
         g.fill();
       }
       g.restore();
@@ -381,7 +469,8 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         <p className="replayLegend">
           <span className="you">{t.you}</span>
           <span className="ideal">{t.ideal}</span>
-          <span className="note">{t.replayNote}</span>
+          {keys && <span className="del">{t.replayDel}</span>}
+          <span className="note">{touch ? t.replayTouch : t.replayNote}</span>
         </p>
         <div className="row">
           <button className="ghost" onClick={onClose}>{t.close}</button>

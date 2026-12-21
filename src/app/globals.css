@@ -357,3 +357,4 @@ a { color: var(--machine); }
   .replayCard { width: min(640px, 100%); padding: 24px; gap: 16px; }
   .replayCanvas { height: min(64dvh, 560px); }
 }
+.replayLegend .del::before { content: "×"; margin-right: 6px; color: var(--human); font-weight: 700; }

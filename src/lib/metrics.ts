@@ -36,7 +36,7 @@ const COUNT = (k: string, n: number, base = 0.6): Param => ({ k, v: n, unit: "×
  * A script moves in straight lines, without wobble, without stopping to think.
  */
 export function motionParams(phase: number): Param[] {
-  const ev = getEvents().filter((e) => e.p === phase);
+  const ev = getEvents().filter((e) => e.p === phase && e.k <= 3);
   const W = typeof innerWidth === "number" ? innerWidth : 1, H = typeof innerHeight === "number" ? innerHeight : 1;
   const pts = ev.map((e) => ({ x: e.x * W, y: e.y * H, t: e.t, k: e.k }));
   // split the trail at presses
