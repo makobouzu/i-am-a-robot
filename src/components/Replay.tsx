@@ -143,7 +143,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
     const plan = plans[Math.min(step, plans.length - 1)];
     setLabel(`${plan.ph + 1} / 5 · ${t.names[plan.ph]}`);
     setTouch(plan.touch);
-    setKeys(list.slice(plan.i0, plan.i1 + 1).some((e) => e.k === 3));
+    setKeys(list.slice(plan.i0, plan.i1 + 1).some((e) => e.k === 3 && !e.u));
     let raf = 0;
     const t0 = performance.now();
     const draw = (now: number) => {
@@ -309,32 +309,57 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         g.stroke();
       };
 
-      // keys: how long each was held (bar length), deletions as ×, against an even beat
-      const keysAll = list.slice(plan.i0, plan.i1 + 1).filter((e) => e.k === 3);
+      // keys, on one time axis from when the check appeared:
+      // the machine types the answer at once at an even speed (blue); you (red) — bar length = how long each key
+      // was held, × = deleted, and a dashed line where an answer was sent and judged wrong (a new puzzle follows)
+      const keysAll = list.slice(plan.i0, plan.i1 + 1).filter((e) => e.k === 3 && !e.u);
       if (keysAll.length > 1) {
         const inp = plan.shapes.find((s) => s.k === "input");
         const [ix, iy, iw, ih] = inp ? R(inp) : [ox + 16, oy + fh * 0.6, fw - 32, 0];
         const ups = new Map<number, number>();
         for (let i = plan.i0; i <= plan.i1; i++) if (list[i].k === 4 && list[i].i != null) ups.set(list[i].i!, list[i].t);
-        const k0 = keysAll[0].t;
-        const kEnd = Math.max(...keysAll.map((e) => ups.get(e.i ?? -1) ?? e.t));
-        const kspan = Math.max(1, kEnd - k0);
-        const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 24;
-        const tx = (tt: number) => L + ((Rr - L) * (tt - k0)) / kspan;
-        strip(L, Rr, yk, t.replayKeys);
-        // the machine types the answer once, at an even pace, nothing to delete
+        // answers sent: Enter, or a press on the main button; all but the last were wrong
+        const send = plan.shapes.filter((s) => s.k === "btn").sort((a, b) => b.x - a.x)[0];
+        const sends = list.slice(plan.i0, plan.i1 + 1).filter((e) => (e.k === 3 && e.u) || (e.k === 1 && send && inside(send, e)));
+        const misses = sends.slice(0, -1);
+        const A0 = list[plan.i0].t;
+        const MK0 = 500, MKS = 110; // the machine: starts 0.5 s in, one key every 110 ms
         const mk = plan.keyLen || keysAll.filter((e) => !e.d).length;
+        const yourEnd = Math.max(...keysAll.map((e) => ups.get(e.i ?? -1) ?? e.t));
+        const A1 = Math.max(yourEnd, A0 + MK0 + mk * MKS) + 200;
+        const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 24;
+        const tx = (tt: number) => L + ((Rr - L) * (tt - A0)) / (A1 - A0);
+        strip(L, Rr, yk, t.replayKeys);
+        const nowT = list[Math.max(plan.i0, n - 1)].t;
         g.fillStyle = blue;
         for (let i = 0; i < mk; i++) {
-          const due = tl[plan.i0] + ((tl[plan.i1] - tl[plan.i0]) * (i + 1)) / (mk + 1);
-          if (at >= due) g.fillRect(L + ((Rr - L) * i) / Math.max(1, mk - 1) - 1, yk, 2, 12);
+          const tt = A0 + MK0 + i * MKS;
+          if (at - tl[plan.i0] >= MK0 + i * MKS) g.fillRect(tx(tt) - 1, yk, 2, 12);
         }
         let chars = 0;
+        let mi = 0;
         for (const e of seg) {
-          if (e.k !== 3) continue;
+          // a wrong answer: mark it and start the field again
+          while (mi < misses.length && misses[mi].t <= e.t) {
+            const x = tx(misses[mi].t);
+            g.strokeStyle = red;
+            g.lineWidth = 1.5;
+            g.setLineDash([3, 3]);
+            g.beginPath();
+            g.moveTo(x, yk - 2);
+            g.lineTo(x, yk + 32);
+            g.stroke();
+            g.setLineDash([]);
+            g.fillStyle = red;
+            g.font = `bold 11px ${font}`;
+            g.fillText(t.replayMiss, x + 4, yk + 42);
+            chars = 0;
+            mi++;
+          }
+          if (e.k !== 3 || e.u) continue;
           const x = tx(e.t);
           const upT = ups.get(e.i ?? -1);
-          const shownUp = upT != null && upT <= list[Math.max(plan.i0, n - 1)].t ? upT : list[Math.max(plan.i0, n - 1)].t;
+          const shownUp = upT != null && upT <= nowT ? upT : nowT;
           if (e.d) {
             chars = Math.max(0, chars - 1);
             g.strokeStyle = red;
@@ -350,6 +375,14 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
             g.fillStyle = red;
             g.fillRect(x - 1.5, yk + 17, Math.max(3, tx(shownUp) - x), 12);
           }
+        }
+        // what the field really held (its length is recorded on every change; falls back to counting keys)
+        let held = -1;
+        for (const e of seg) if (e.k === 6 && e.l != null) held = e.l;
+        if (held >= 0) {
+          const lastMiss = misses.filter((m) => m.t <= nowT).pop();
+          const lastLen = [...seg].reverse().find((e) => e.k === 6);
+          chars = lastMiss && lastLen && lastLen.t < lastMiss.t ? 0 : held;
         }
         if (inp) {
           g.fillStyle = muted;
@@ -505,6 +538,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           <span className="you">{t.you}</span>
           <span className="ideal">{t.ideal}</span>
           {keys && <span className="del">{t.replayDel}</span>}
+          {keys && <span className="miss">{t.replayMiss}</span>}
           <span className="note">{touch ? t.replayTouch : t.replayNote}</span>
         </p>
         <div className="row">

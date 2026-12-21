@@ -116,14 +116,34 @@ export interface Sample {
 export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errScale: number, phase = 0) {
   const end = s.length ? s[s.length - 1].v : 0;
   const err = Math.abs(end - target);
+  // corrections: turning back by more than a small step from the furthest point reached —
+  // also when the fine-tuning is slow (many tiny moves), which a per-sample check would miss
+  const H = unit === "px" ? 3 : 2;
   let reversals = 0;
   let dir = 0;
+  let ext = s.length ? s[0].v : 0;
   for (let i = 1; i < s.length; i++) {
-    const d = s[i].v - s[i - 1].v;
-    if (Math.abs(d) < 0.5) continue;
-    const nd = Math.sign(d);
-    if (dir && nd !== dir) reversals++;
-    dir = nd;
+    const v = s[i].v;
+    if (dir === 0) {
+      if (Math.abs(v - ext) >= H) {
+        dir = Math.sign(v - ext);
+        ext = v;
+      }
+    } else if (dir > 0) {
+      if (v > ext) ext = v;
+      else if (ext - v >= H) {
+        reversals++;
+        dir = -1;
+        ext = v;
+      }
+    } else {
+      if (v < ext) ext = v;
+      else if (v - ext >= H) {
+        reversals++;
+        dir = 1;
+        ext = v;
+      }
+    }
   }
   // speed over 40 ms windows in the middle 76% of the drag
   const speeds: number[] = [];

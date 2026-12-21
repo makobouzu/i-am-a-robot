@@ -1,6 +1,7 @@
 "use client";
 
 import { isTypingKey } from "@/lib/keys";
+import { noteLength } from "@/lib/observer";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, rng, type TestProps } from "../ui";
 import { keystrokeMetrics } from "@/lib/metrics";
@@ -99,7 +100,10 @@ export default function TextTest(p: TestProps) {
           key={round}
           value={typed}
           // only the timing of each change is kept for scoring; the text itself is compared and then discarded
-          onInput={(e) => keys.current.push(e.timeStamp)}
+          onInput={(e) => {
+            keys.current.push(e.timeStamp);
+            noteLength(e.currentTarget.value.length);
+          }}
           // how long each key is held, and how often something is deleted (key values themselves are not kept)
           onKeyDown={(e) => {
             if (!isTypingKey(e)) return; // switching 英数 / かな etc. is not typing

@@ -13,12 +13,14 @@ export interface Ev {
   x: number; // 0..1 of viewport width
   y: number; // 0..1 of viewport height
   t: number; // ms since start
-  k: 0 | 1 | 2 | 3 | 4 | 5; // 0 move · 1 down · 2 up · 3 key down · 4 key up · 5 scroll / resize
+  k: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 move · 1 down · 2 up · 3 key down · 4 key up · 5 scroll / resize · 6 field length
   p: number; // phase (which test was on screen)
   s?: number; // page scroll (px) when not 0
   m?: 1; // touch (no hover between taps)
   i?: number; // key press number, to pair a key's down and up (not the key itself)
   d?: 1; // the key deleted (Backspace / Delete)
+  u?: 1; // Enter: sends the answer
+  l?: number; // how many characters the text field holds now (its content is not kept)
 }
 
 /** a control on screen, as a fraction of the viewport (v: data-target, m: data-max where the control has them) */
@@ -114,7 +116,9 @@ export function startObserver() {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.repeat || !isTypingKey(e)) return;
+      if (e.repeat) return;
+      if (e.key === "Enter") return push(innerWidth / 2, innerHeight / 2, 3, e.timeStamp, { u: 1 });
+      if (!isTypingKey(e)) return;
       if (!layouts.has(phase)) snapLayout();
       const i = ++keyN;
       down.set(e.code || e.key, i);
@@ -144,6 +148,11 @@ export function startObserver() {
   };
   window.addEventListener("scroll", moved, { passive: true, capture: true });
   window.addEventListener("resize", moved, { passive: true });
+}
+
+/** the text field changed: keep only how long it is now */
+export function noteLength(l: number) {
+  push(innerWidth / 2, innerHeight / 2, 6, performance.now(), { l });
 }
 
 export function setPhase(p: number) {
