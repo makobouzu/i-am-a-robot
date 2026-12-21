@@ -94,7 +94,7 @@ yarn typecheck
 | 変数 | 必須 | 内容 |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | 任意 | OGP用の絶対URL。未設定なら Vercel の本番URLを自動で使います |
-| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | 任意 | 世界との比較(スコアのヒストグラム、Firestore `robot_world/hist`)。Out of Distribution と同じ値でよい |
+| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | 任意 | 世界との比較(スコアのヒストグラム、Firestore `robot_world/hist2`。採点方法を変えたときは文書名を変えて集計をやり直します)。Out of Distribution と同じ値でよい |
 | `EMBED_ALLOWED_ORIGINS` | 任意 | iframe 埋め込みを許可するオリジン(スペース区切り)。例:`https://www.mako-bouzu.com`。未設定なら埋め込みは不可です |
 
 ## セキュリティ

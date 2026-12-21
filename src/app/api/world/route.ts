@@ -9,12 +9,15 @@ export const runtime = "nodejs";
  * GET → { n, bins }   ·   POST { robot: 0–100 } → adds one score, returns the updated histogram.
  */
 const BINS = 20;
+// one histogram per way of scoring: when the scoring changes, a new document starts the count again
+// (hist: arithmetic mean, before 2026-12-21 · hist2: geometric mean with slips as penalties)
+const DOC = "hist2";
 const key = (i: number) => `b${String(i).padStart(2, "0")}`;
 const json = (data: unknown, status = 200, cache = "no-store") =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": cache } });
 
 async function read() {
-  const d = (await get("robot_world", "hist")) ?? {};
+  const d = (await get("robot_world", DOC)) ?? {};
   const bins = Array.from({ length: BINS }, (_, i) => Math.max(0, Number(d[key(i)] ?? 0)));
   return { n: bins.reduce((a, b) => a + b, 0), bins };
 }
@@ -39,7 +42,7 @@ export async function POST(req: Request) {
   } catch {}
   if (!Number.isFinite(robot) || robot < 0 || robot > 100) return json({ error: "bad_request" }, 400);
   try {
-    await increment("robot_world", "hist", key(Math.min(BINS - 1, Math.floor(robot / (100 / BINS)))), 1);
+    await increment("robot_world", DOC, key(Math.min(BINS - 1, Math.floor(robot / (100 / BINS)))), 1);
     return json(await read());
   } catch (e) {
     console.error("world", e);
