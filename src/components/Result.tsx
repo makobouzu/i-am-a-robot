@@ -17,7 +17,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const rows = ORDER.map((id, i) => ({ id, name: t.names[i], r: p.results.find((x) => x.id === id) }));
   const score = humanScore(rows.map((r) => r.r?.score ?? 0)); // skipped = 0% machine
   const robot = score === 0;
-  const scoreTxt = score.toFixed(1);
+  const scoreTxt = score.toFixed(2);
   const stats = useMemo(() => observerStats(), []);
   const scores = rows.map((r) => r.r?.score ?? 0);
   const rank = rankOf(scores);
@@ -95,7 +95,6 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           <Dial score={score} label={t.scoreLabel} />
           <div className="verdictText">
             <b>{robot ? t.bot : t.human}</b>
-            <span>{robot ? t.welcome : t.denied}</span>
           </div>
         </div>
         <div className="rankBox">
@@ -116,7 +115,6 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           )}
         </div>
       </div>
-      <p className="scoreNote">{t.scoreNote}</p>
 
       <div className="gave">
         <h2 className="watched">{t.tellsHead}</h2>
@@ -151,7 +149,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
                 <span className="bar" aria-hidden style={{ ["--a" as string]: (row.r?.score ?? 0) / 100 }}>
                   <i style={{ transform: `scaleX(${(row.r?.score ?? 0) / 100})` }} />
                 </span>
-                <span className="testPct">{row.r ? `${fmt(row.r.score, 0)}%` : t.skipped}</span>
+                <span className="testPct">{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
                 <span className="chev" aria-hidden>{row.r ? (isOpen ? "−" : "+") : ""}</span>
               </button>
               {isOpen && row.r && (
@@ -210,7 +208,7 @@ function Dial({ score, label }: { score: number; label: string }) {
   const [nx, ny] = pt(score, R - 14);
   const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
   return (
-    <svg className="scoreDial" viewBox="0 0 200 152" role="img" aria-label={`${label}: ${score.toFixed(1)}`}>
+    <svg className="scoreDial" viewBox="0 0 200 152" role="img" aria-label={`${label}: ${score.toFixed(2)}`}>
       <defs>
         <linearGradient id="dialGrad" x1="0" x2="1">
           <stop offset="0" stopColor="var(--machine)" />
@@ -229,7 +227,7 @@ function Dial({ score, label }: { score: number; label: string }) {
         <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" />
         <circle cx={cx} cy={cy} r="6" fill="var(--fg)" />
       </g>
-      <text x={cx} y={cy + 36} textAnchor="middle" className="dialNum">{score.toFixed(1)}</text>
+      <text x={cx} y={cy + 36} textAnchor="middle" className="dialNum">{score.toFixed(2)}</text>
       <text x={cx} y={cy + 50} textAnchor="middle" className="dialLabel">{label}</text>
     </svg>
   );
@@ -376,60 +374,73 @@ async function certificate(o: {
   g.lineTo(W / 2 + 160, 400);
   g.stroke();
 
-  let y = wrap(o.robot ? o.t.certifyBot : o.t.certify, 448, S(400, 27), 38, 760);
+  // all vertical positions on an 8 px grid
+  let y = wrap(o.robot ? o.t.certifyBot : o.t.certify, 456, S(400, 26), 40, 760);
 
   // score
   y += 16;
-  center(o.t.scoreLabel, y, N(400, 22), dim);
-  center(o.scoreTxt, y + 104, S(700, 108), accent);
-  center(`${o.robot ? o.t.bot : o.t.human}  ·  ${o.rankName}`, y + 150, S(400, 28, true), ink);
+  center(o.t.scoreLabel, y, N(400, 20), dim);
+  center(o.scoreTxt, y + 88, S(700, 96), accent);
+  center(`${o.robot ? o.t.bot : o.t.human}  ·  ${o.rankName}`, y + 136, S(400, 26, true), ink);
 
-  // the measurements
-  y += 196;
-  const L = 200, R = W - 200;
-  g.strokeStyle = "rgba(28, 43, 74, 0.25)";
-  g.lineWidth = 1;
-  for (const row of o.rows) {
+  // the measurements: name and robot % on one line, the measured values below, wrapped rather than squeezed
+  y += 168;
+  const L = 184, R = W - 184;
+  const rule = (yy: number) => {
+    g.strokeStyle = "rgba(28, 43, 74, 0.25)";
+    g.lineWidth = 1;
     g.beginPath();
-    g.moveTo(L, y - 30);
-    g.lineTo(R, y - 30);
+    g.moveTo(L, yy + 0.5);
+    g.lineTo(R, yy + 0.5);
     g.stroke();
+  };
+  g.font = S(700, 24);
+  const pctW = Math.max(...o.rows.map((r) => g.measureText(r.r ? o.t.robotPct(fmt(r.r.score, 0)) : "—").width));
+  const detailW = R - L;
+  for (const row of o.rows) {
+    rule(y);
     g.font = S(700, 24);
     g.fillStyle = row.r ? ink : dim;
-    g.fillText(row.name, L, y);
-    g.font = N(400, 18);
-    g.fillStyle = dim;
-    const detail = row.r ? row.r.params.map((p) => `${o.t.short[p.k]} ${show(p)}`).join("  ·  ") : o.t.skipped;
-    g.fillText(detail, L, y + 26, R - L - 150);
+    g.fillText(row.name, L, y + 28, R - L - pctW - 24);
     g.textAlign = "right";
-    g.font = S(700, 26);
     g.fillStyle = row.r ? navy : dim;
-    g.fillText(row.r ? o.t.robotPct(fmt(row.r.score, 0)) : "—", R, y + 12);
+    g.fillText(row.r ? o.t.robotPct(fmt(row.r.score, 0)) : "—", R, y + 28);
     g.textAlign = "left";
-    y += 62;
+    g.font = N(400, 16);
+    g.fillStyle = dim;
+    const parts = row.r ? row.r.params.map((p) => `${o.t.short[p.k]} ${show(p)}`) : [o.t.skipped];
+    const lines: string[] = [];
+    let line = "";
+    for (const part of parts) {
+      const test = line ? `${line}   ·   ${part}` : part;
+      if (line && g.measureText(test).width > detailW) {
+        lines.push(line);
+        line = part;
+      } else line = test;
+    }
+    if (line) lines.push(line);
+    lines.forEach((l, k) => g.fillText(l, L, y + 52 + k * 24));
+    y += 64 + (lines.length - 1) * 24;
   }
-  g.beginPath();
-  g.moveTo(L, y - 30);
-  g.lineTo(R, y - 30);
-  g.stroke();
+  rule(y);
 
   // signature line and issuer
-  const sy = H - 196;
+  const sy = H - 224;
   g.strokeStyle = ink;
   g.lineWidth = 1;
   g.beginPath();
-  g.moveTo(L, sy);
-  g.lineTo(L + 360, sy);
+  g.moveTo(L, sy + 0.5);
+  g.lineTo(L + 360, sy + 0.5);
   g.stroke();
   g.font = S(400, 19, true);
   g.fillStyle = dim;
-  g.fillText(o.t.issuer, L, sy + 30, 420);
-  g.font = N(400, 17);
-  g.fillText(`No. ${o.serial}  ·  ${new Date().toISOString().slice(0, 10)}`, L, sy + 58);
+  g.fillText(o.t.issuer, L, sy + 32, 420);
+  g.font = N(400, 16);
+  g.fillText(`No. ${o.serial}  ·  ${new Date().toISOString().slice(0, 10)}`, L, sy + 56);
 
   // seal
   g.save();
-  g.translate(R - 74, sy + 18);
+  g.translate(R - 80, sy + 32);
   g.rotate(-0.18);
   g.strokeStyle = accent;
   g.fillStyle = accent;
@@ -462,6 +473,6 @@ async function certificate(o: {
   g.fillText(o.scoreTxt, 0, 2);
   g.restore();
 
-  center(o.url.replace(/^https?:\/\//, ""), H - 92, N(400, 16), dim);
+  center(o.url.replace(/^https?:\/\//, ""), H - 112, N(400, 16), dim);
   return new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
 }

@@ -2,6 +2,7 @@
  * The invisible layer: from the moment the page opens, every pointer movement and the timing
  * of every key press is kept — in memory only, in this tab. Key values are never stored.
  * At the end it is replayed to the visitor. Nothing is sent anywhere.
+ * For the replay it also keeps where the controls of each check were on screen (boxes only, no content).
  */
 
 export interface Ev {
@@ -11,6 +12,57 @@ export interface Ev {
   k: 0 | 1 | 2 | 3; // 0 move · 1 down · 2 up · 3 key
   p: number; // phase (which test was on screen)
 }
+
+/** a control on screen, as a fraction of the viewport (v: data-target, m: data-max where the control has them) */
+export interface Shape {
+  k: "frame" | "box" | "cell" | "cap" | "input" | "img" | "piece" | "track" | "thumb" | "dial" | "btn";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  v?: number;
+  m?: number;
+}
+export interface Layout {
+  vw: number;
+  vh: number;
+  shapes: Shape[];
+}
+const layouts = new Map<number, Layout>();
+const PICK: [string, Shape["k"]][] = [
+  [".frame", "frame"],
+  [".widget", "frame"],
+  [".widget .box", "box"],
+  [".grid .cell", "cell"],
+  [".captchaText", "cap"],
+  [".textForm input", "input"],
+  [".sliderImg", "img"],
+  [".piece", "piece"],
+  [".track", "track"],
+  [".thumb", "thumb"],
+  [".dial", "dial"],
+  [".frameFoot button", "btn"],
+];
+function snapLayout() {
+  if (typeof document === "undefined") return;
+  const vw = innerWidth, vh = innerHeight;
+  const shapes: Shape[] = [];
+  for (const [sel, k] of PICK) {
+    document.querySelectorAll<HTMLElement>(`.main ${sel}`).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const sh: Shape = { k, x: r.left / vw, y: r.top / vh, w: r.width / vw, h: r.height / vh };
+      if (el.dataset.target) sh.v = Number(el.dataset.target);
+      if (el.dataset.max) sh.m = Number(el.dataset.max);
+      shapes.push(sh);
+    });
+  }
+  // a check's own frame wins over the landing widget
+  const frames = shapes.filter((s) => s.k === "frame");
+  if (frames.length > 1) shapes.splice(shapes.indexOf(frames[1]), 1);
+  if (shapes.length) layouts.set(phase, { vw, vh, shapes });
+}
+export const getLayout = (p: number) => layouts.get(p) ?? null;
 
 const MAX = 30000;
 let events: Ev[] = [];
@@ -33,9 +85,23 @@ export function startObserver() {
     else push(e.clientX, e.clientY, 0, e.timeStamp);
   };
   window.addEventListener("pointermove", mv, { passive: true, capture: true });
-  window.addEventListener("pointerdown", (e) => push(e.clientX, e.clientY, 1, e.timeStamp), { passive: true, capture: true });
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      snapLayout();
+      push(e.clientX, e.clientY, 1, e.timeStamp);
+    },
+    { passive: true, capture: true },
+  );
   window.addEventListener("pointerup", (e) => push(e.clientX, e.clientY, 2, e.timeStamp), { passive: true, capture: true });
-  window.addEventListener("keydown", (e) => push(innerWidth / 2, innerHeight / 2, 3, e.timeStamp), { passive: true, capture: true });
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!layouts.has(phase)) snapLayout();
+      push(innerWidth / 2, innerHeight / 2, 3, e.timeStamp);
+    },
+    { passive: true, capture: true },
+  );
 }
 
 export function setPhase(p: number) {
@@ -44,6 +110,7 @@ export function setPhase(p: number) {
 
 export function resetObserver() {
   events = [];
+  layouts.clear();
   t0 = performance.now();
   phase = 0;
 }

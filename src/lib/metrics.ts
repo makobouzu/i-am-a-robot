@@ -150,9 +150,9 @@ export function dragMetrics(s: Sample[], target: number, unit: "px" | "°", errS
 }
 
 /* ---------------------------------------------------------------- total */
-/** reCAPTCHA-style score: 1.0 = very likely human, 0.0 = very likely a bot (11 levels) */
+/** reCAPTCHA-style score: 1.00 = very likely human, 0.00 = very likely a bot (to two decimals) */
 export function humanScore(machineScores: number[]) {
   if (machineScores.length && machineScores.every((s) => s >= PASS)) return 0;
   const m = mean(machineScores) / 100;
-  return Math.max(0.1, Math.round((1 - m) * 10) / 10);
+  return Math.max(0.01, Math.round((1 - m) * 100) / 100);
 }

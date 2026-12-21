@@ -2,13 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { T } from "@/lib/i18n";
-import { getEvents, type Ev } from "@/lib/observer";
+import { getEvents, getLayout, type Ev, type Shape } from "@/lib/observer";
 
 /**
- * Your hand, replayed: the pointer trail of each check (red) over the straight lines a script would draw
- * between the same presses (blue, dashed). Played at double speed; a pause longer than a second is shortened
- * to one second and marked with a ring that grows while you were still.
+ * Your hand, replayed — on a sketch of each check's own screen (the boxes where its controls were).
+ * Red: what you did. Blue: what a script would do with the same presses — straight to the centre of each
+ * control at an even pace, dragging at a constant speed to exactly the right place.
+ * Played at double speed; pauses longer than a second are shortened to one second.
  */
+type Pt = { x: number; y: number };
+const SLIDE_MAX_PAD = 10; // SliderTest: maxX = width − piece − 10
+const SLIDE_TOL = 6, ROT_TOL = 8;
+
 export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [run, setRun] = useState(0);
@@ -17,42 +22,93 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
 
   useEffect(() => {
     const c = ref.current;
-    if (!c) return;
-    const g = c.getContext("2d");
-    if (!g) return;
-    // the checks only (phase 0 = the landing, up to the tick)
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+
+    // the five checks: phase 0 up to the tick of the box, then phases 1–4
     const all = getEvents();
     const firstTest = all.findIndex((e) => e.p > 0);
-    const ev: Ev[] = all.filter((e, i) => e.p > 0 || (firstTest < 0 ? true : i < firstTest));
-    const end = ev.findIndex((e, i) => i > firstTest && firstTest >= 0 && e.p === 0);
-    const list = end > 0 ? ev.slice(0, end) : ev;
-    if (!list.length) {
-      setDone(true);
-      return;
-    }
-    // compressed timeline: 2× speed, pauses capped at 1 s
-    const times: number[] = [];
+    const after = firstTest < 0 ? -1 : all.findIndex((e, i) => i > firstTest && e.p === 0);
+    const list = all.slice(0, after > 0 ? after : all.length);
+    if (!list.length) return void setDone(true);
+
+    // compressed timeline (2×, pauses ≤ 1 s)
+    const tl: number[] = [];
     let acc = 0;
-    for (let i = 0; i < list.length; i++) {
-      if (i) acc += Math.min(1000, list[i].t - list[i - 1].t) / 2;
-      times.push(acc);
-    }
-    const keysBy = new Map<number, Ev[]>();
-    for (const e of list) if (e.k === 3) keysBy.set(e.p, [...(keysBy.get(e.p) ?? []), e]);
+    list.forEach((e, i) => {
+      if (i) acc += Math.min(1000, e.t - list[i - 1].t) / 2;
+      tl.push(acc);
+    });
+    const span = new Map<number, [number, number]>();
+    list.forEach((e, i) => {
+      const s = span.get(e.p);
+      span.set(e.p, s ? [s[0], i] : [i, i]);
+    });
+
     const css = getComputedStyle(document.documentElement);
     const red = css.getPropertyValue("--human").trim() || "#d93025";
     const blue = css.getPropertyValue("--machine").trim() || "#1a73e8";
     const line = css.getPropertyValue("--line").trim() || "#dadce0";
+    const soft = css.getPropertyValue("--soft").trim() || "#f1f3f4";
+    const muted = css.getPropertyValue("--muted").trim() || "#5f6368";
+    const font = css.getPropertyValue("--font").trim() || "sans-serif";
     const dpr = Math.min(2, devicePixelRatio || 1);
     const W = c.clientWidth, H = c.clientHeight;
     c.width = W * dpr;
     c.height = H * dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // fit the visitor's viewport (aspect at the time) into the canvas
-    const aspect = innerWidth / innerHeight;
-    const fw = Math.min(W, H * aspect), fh = fw / aspect;
-    const ox = (W - fw) / 2, oy = (H - fh) / 2;
-    const X = (e: Ev) => ox + e.x * fw, Y = (e: Ev) => oy + e.y * fh;
+
+    type Plan = {
+      ph: number;
+      i0: number;
+      i1: number;
+      shapes: Shape[];
+      view: { x: number; y: number; w: number; h: number };
+      vw: number;
+      vh: number;
+      way: { p: Pt; t: number; v?: number }[]; // machine: position (and control value) at time
+      drag: null | { kind: "slide" | "rot"; target: number; max: number; track: Shape; thumb: Shape };
+    };
+    const center = (s: Shape): Pt => ({ x: s.x + s.w / 2, y: s.y + s.h / 2 });
+    const inside = (s: Shape, e: Ev) => e.x >= s.x && e.x <= s.x + s.w && e.y >= s.y && e.y <= s.y + s.h;
+    const plans: Plan[] = [];
+    for (const [ph, [i0, i1]] of [...span.entries()].sort((a, b) => a[0] - b[0])) {
+      const L = getLayout(ph);
+      const shapes = L?.shapes ?? [];
+      const vw = L?.vw ?? innerWidth, vh = L?.vh ?? innerHeight;
+      const frame = shapes.find((s) => s.k === "frame");
+      const mx = 16 / vw, my = 16 / vh;
+      const view = frame && ph > 0 ? { x: frame.x - mx, y: frame.y - my, w: frame.w + 2 * mx, h: frame.h + 2 * my } : { x: 0, y: 0, w: 1, h: 1 };
+      const track = shapes.find((s) => s.k === "track");
+      const thumb = shapes.find((s) => s.k === "thumb");
+      const dial = shapes.find((s) => s.k === "dial");
+      let drag: Plan["drag"] = null;
+      if (track && thumb && track.v != null) {
+        drag = dial
+          ? { kind: "rot", target: track.v, max: track.m ?? track.w * vw - thumb.w * vw, track, thumb }
+          : { kind: "slide", target: track.v, max: Math.max(1, track.w * vw - thumb.w * vw - SLIDE_MAX_PAD), track, thumb };
+      }
+      // machine: the same presses, at each control's centre, evenly spaced over your time
+      const ev = list.slice(i0, i1 + 1);
+      const pts: { p: Pt; v?: number }[] = [{ p: { x: ev[0].x, y: ev[0].y } }];
+      const hits = shapes.filter((s) => s.k === "box" || s.k === "cell" || s.k === "btn" || s.k === "input");
+      for (const e of ev) {
+        if (e.k !== 1) continue;
+        if (drag && (inside(drag.track, e) || inside(drag.thumb, e))) {
+          const d = drag;
+          const y = d.thumb.y + d.thumb.h / 2;
+          const x0 = d.track.x + d.thumb.w / 2;
+          const toX = (v: number) => x0 + (d.kind === "slide" ? v : (v / 360) * d.max) / vw;
+          pts.push({ p: { x: toX(0), y }, v: 0 }, { p: { x: toX(d.target), y }, v: d.target });
+          break; // one clean drag is all a script needs
+        }
+        const hit = hits.filter((s) => inside(s, e)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+        pts.push({ p: hit ? center(hit) : { x: e.x, y: e.y } });
+      }
+      const T0 = tl[i0], T1 = Math.max(tl[i1], T0 + 1);
+      const way = pts.map((q, k) => ({ ...q, t: T0 + ((T1 - T0) * k) / Math.max(1, pts.length - 1) }));
+      plans.push({ ph, i0, i1, shapes, view, vw, vh, way, drag });
+    }
 
     let raf = 0;
     let shown = "";
@@ -60,28 +116,202 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
     const draw = (now: number) => {
       const at = now - t0;
       let n = 0;
-      while (n < list.length && times[n] <= at) n++;
+      while (n < list.length && tl[n] <= at) n++;
       const cur = list[Math.max(0, n - 1)];
-      const ph = cur.p;
-      const lb = `${ph + 1} / 5 · ${t.names[ph]}`;
+      const plan = plans.find((p) => p.ph === cur.p) ?? plans[0];
+      const lb = `${plan.ph + 1} / 5 · ${t.names[plan.ph]}`;
       if (lb !== shown) setLabel((shown = lb));
+
+      // fit this check's frame into the canvas
+      const { view, vw, vh } = plan;
+      const aspect = (view.w * vw) / (view.h * vh);
+      const fw = Math.min(W, H * aspect), fh = fw / aspect;
+      const ox = (W - fw) / 2, oy = (H - fh) / 2;
+      const X = (x: number) => ox + ((x - view.x) / view.w) * fw;
+      const Y = (y: number) => oy + ((y - view.y) / view.h) * fh;
+      const R = (s: Shape) => [X(s.x), Y(s.y), (s.w / view.w) * fw, (s.h / view.h) * fh] as const;
+      const px = fw / (view.w * vw); // canvas px per screen px
+
       g.clearRect(0, 0, W, H);
-      g.strokeStyle = line;
-      g.lineWidth = 1;
-      g.strokeRect(ox + 0.5, oy + 0.5, fw - 1, fh - 1);
-      // this check's events so far
+      g.save();
+
       const seg: Ev[] = [];
-      for (let i = 0; i < n; i++) if (list[i].p === ph) seg.push(list[i]);
-      // machine: straight lines between presses
-      const presses = seg.filter((e) => e.k === 1);
+      for (let i = plan.i0; i < n && i <= plan.i1; i++) seg.push(list[i]);
+      const downs = seg.filter((e) => e.k === 1);
+
+      // your slider value, from your drag so far
+      let yourV = 0;
+      if (plan.drag) {
+        const d = plan.drag;
+        let v0 = 0, x0 = 0, dragging = false;
+        for (const e of seg) {
+          if (e.k === 1 && (inside(d.track, e) || inside(d.thumb, e))) {
+            dragging = true;
+            x0 = e.x;
+          } else if (e.k === 0 && dragging) {
+            const dx = (e.x - x0) * vw;
+            yourV = d.kind === "slide" ? Math.min(d.max, Math.max(0, v0 + dx)) : Math.min(360, Math.max(0, v0 + (dx / d.max) * 360));
+          } else if (e.k === 2 && dragging) {
+            dragging = false;
+            const tol = d.kind === "slide" ? SLIDE_TOL : ROT_TOL;
+            v0 = Math.abs(yourV - d.target) > tol ? 0 : yourV; // a miss starts a new puzzle at 0
+            yourV = v0;
+          }
+        }
+      }
+      // the machine at this moment
+      const w = plan.way;
+      let mp: Pt = w[0].p, mv = 0;
+      for (let k = 0; k < w.length; k++) {
+        if (at < w[k].t) break;
+        mp = w[k].p;
+        if (w[k].v != null) mv = w[k].v!;
+        if (k + 1 < w.length && at < w[k + 1].t) {
+          const f = (at - w[k].t) / (w[k + 1].t - w[k].t);
+          mp = { x: w[k].p.x + (w[k + 1].p.x - w[k].p.x) * f, y: w[k].p.y + (w[k + 1].p.y - w[k].p.y) * f };
+          if (w[k].v != null && w[k + 1].v != null) mv = w[k].v! + (w[k + 1].v! - w[k].v!) * f;
+        }
+      }
+
+      // ---- the screen sketch
+      for (const s of plan.shapes) {
+        const [x, y, ww, hh] = R(s);
+        g.lineWidth = 1;
+        if (s.k === "frame") {
+          g.fillStyle = "#fff";
+          g.fillRect(x, y, ww, hh);
+          g.strokeStyle = line;
+          g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh - 1);
+        } else if (s.k === "box") {
+          g.strokeStyle = "#c1c1c1";
+          g.lineWidth = 2;
+          g.strokeRect(x, y, ww, hh);
+        } else if (s.k === "cell") {
+          const tapped = downs.filter((e) => inside(s, e)).length % 2 === 1;
+          g.fillStyle = tapped ? "rgba(217, 48, 37, 0.14)" : soft;
+          g.fillRect(x + 1, y + 1, ww - 2, hh - 2);
+        } else if (s.k === "cap" || s.k === "img") {
+          g.fillStyle = soft;
+          g.fillRect(x, y, ww, hh);
+        } else if (s.k === "input" || s.k === "btn" || s.k === "track") {
+          g.strokeStyle = line;
+          g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh - 1);
+        } else if (s.k === "dial") {
+          g.fillStyle = soft;
+          g.beginPath();
+          g.ellipse(x + ww / 2, y + hh / 2, ww / 2, hh / 2, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+
+      // sliders: where the piece / figure is now — yours (red) and the machine's (blue, dashed)
+      if (plan.drag) {
+        const d = plan.drag;
+        const [tx, ty, , th] = R(d.track);
+        const thW = (d.thumb.w / view.w) * fw;
+        const off = (v: number) => (d.kind === "slide" ? v : (v / 360) * d.max) * px;
+        const knob = (v: number, col: string, dash: boolean) => {
+          g.strokeStyle = col;
+          g.lineWidth = 2;
+          g.setLineDash(dash ? [4, 4] : []);
+          g.strokeRect(tx + off(v) + 1, ty + 1, thW - 2, th - 2);
+          g.setLineDash([]);
+        };
+        if (d.kind === "slide") {
+          const img = plan.shapes.find((s) => s.k === "img");
+          const pc = plan.shapes.find((s) => s.k === "piece");
+          if (img && pc) {
+            const [ix] = R(img);
+            const [, py, pw, ph] = R(pc);
+            const sq = Math.min(pw, ph) * 0.84;
+            const atX = (v: number) => ix + v * px;
+            g.lineWidth = 1.5;
+            g.strokeStyle = muted;
+            g.setLineDash([3, 3]);
+            g.strokeRect(atX(d.target) + 1, py + ph - sq, sq, sq); // the gap to fill
+            g.lineWidth = 2;
+            g.strokeStyle = blue;
+            g.setLineDash([4, 4]);
+            g.strokeRect(atX(mv) + 1, py + ph - sq, sq, sq);
+            g.setLineDash([]);
+            g.strokeStyle = red;
+            g.strokeRect(atX(yourV) + 1, py + ph - sq, sq, sq);
+          }
+        } else {
+          const dial = plan.shapes.find((s) => s.k === "dial");
+          if (dial) {
+            const [dx, dy, dw, dh] = R(dial);
+            const cx = dx + dw / 2, cy = dy + dh / 2, r = Math.min(dw, dh) * 0.42;
+            const arm = (v: number, col: string, dash: boolean) => {
+              const a = ((v - d.target) * Math.PI) / 180 - Math.PI / 2; // straight up = upright
+              g.strokeStyle = col;
+              g.lineWidth = 3;
+              g.setLineDash(dash ? [6, 5] : []);
+              g.beginPath();
+              g.moveTo(cx, cy);
+              g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+              g.stroke();
+              g.setLineDash([]);
+            };
+            g.fillStyle = muted;
+            g.fillRect(cx - 1, cy - r - 12, 2, 8); // the upright mark
+            arm(mv, blue, true);
+            arm(yourV, red, false);
+          }
+        }
+        knob(mv, blue, true);
+        knob(yourV, red, false);
+      }
+
+      // keys: an even beat (blue) against your rhythm (red), under the text field
+      const keysAll = list.slice(plan.i0, plan.i1 + 1).filter((e) => e.k === 3);
+      if (keysAll.length > 1) {
+        const inp = plan.shapes.find((s) => s.k === "input");
+        const [ix, iy, iw, ih] = inp ? R(inp) : [ox + 16, oy + fh * 0.6, fw - 32, 0];
+        const k0 = keysAll[0].t, kspan = Math.max(1, keysAll[keysAll.length - 1].t - k0);
+        const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 8;
+        const typed = seg.filter((e) => e.k === 3).length;
+        g.fillStyle = blue;
+        keysAll.forEach((_, i) => {
+          const due = tl[plan.i0] + ((tl[plan.i1] - tl[plan.i0]) * (i + 1)) / (keysAll.length + 1);
+          if (at >= due) g.fillRect(L + ((Rr - L) * i) / (keysAll.length - 1) - 1, yk, 2, 12);
+        });
+        g.fillStyle = red;
+        keysAll.slice(0, typed).forEach((e) => g.fillRect(L + ((Rr - L) * (e.t - k0)) / kspan - 1.5, yk + 16, 3, 12));
+        if (inp) {
+          g.fillStyle = muted;
+          for (let i = 0; i < Math.min(typed, 24); i++) {
+            g.beginPath();
+            g.arc(ix + 12 + i * 10, iy + ih / 2, 2.5, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      }
+
+      // ---- the machine: its straight, dashed path and its cursor
       g.setLineDash([6, 6]);
       g.strokeStyle = blue;
       g.lineWidth = 1.5;
       g.beginPath();
-      presses.forEach((e, i) => (i ? g.lineTo(X(e), Y(e)) : g.moveTo(X(e), Y(e))));
+      g.moveTo(X(w[0].p.x), Y(w[0].p.y));
+      for (const q of w) if (q.t <= at) g.lineTo(X(q.p.x), Y(q.p.y));
+      g.lineTo(X(mp.x), Y(mp.y));
       g.stroke();
       g.setLineDash([]);
-      // you: the trail
+      g.fillStyle = blue;
+      for (const q of w.slice(1)) {
+        if (q.t > at) break;
+        g.beginPath();
+        g.arc(X(q.p.x), Y(q.p.y), 3.5, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.strokeStyle = blue;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(X(mp.x), Y(mp.y), 6, 0, Math.PI * 2);
+      g.stroke();
+
+      // ---- you: the trail, your presses and your pauses
       g.strokeStyle = red;
       g.lineWidth = 2;
       g.lineJoin = "round";
@@ -89,56 +319,39 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       let started = false;
       for (const e of seg) {
         if (e.k === 3) continue;
-        if (!started) g.moveTo(X(e), Y(e));
-        else g.lineTo(X(e), Y(e));
+        if (!started) g.moveTo(X(e.x), Y(e.y));
+        else g.lineTo(X(e.x), Y(e.y));
         started = true;
       }
       g.stroke();
-      // presses
-      for (const e of presses) {
-        g.fillStyle = blue;
+      g.fillStyle = red;
+      for (const e of downs) {
         g.beginPath();
-        g.arc(X(e), Y(e), 4, 0, Math.PI * 2);
+        g.arc(X(e.x), Y(e.y), 3.5, 0, Math.PI * 2);
         g.fill();
-      }
-      // keys: your rhythm (red) against an even beat over the same span (blue)
-      const allKeys = keysBy.get(ph) ?? [];
-      if (allKeys.length > 1) {
-        const k0 = allKeys[0].t, span = Math.max(1, allKeys[allKeys.length - 1].t - k0);
-        const L = ox + 16, R = ox + fw - 16, yk = oy + fh * 0.62;
-        g.fillStyle = blue;
-        allKeys.forEach((_, i) => g.fillRect(L + ((R - L) * i) / (allKeys.length - 1) - 1, yk - 22, 2, 14));
-        g.fillStyle = red;
-        for (const e of seg) if (e.k === 3) g.fillRect(L + ((R - L) * (e.t - k0)) / span - 1.5, yk, 3, 14);
-        g.strokeStyle = line;
-        g.beginPath();
-        g.moveTo(L, yk - 4);
-        g.lineTo(R, yk - 4);
-        g.stroke();
-      }
-      // a pause in progress
-      if (n < list.length && n > 0) {
-        const wait = at - times[n - 1];
-        const real = list[n].t - list[n - 1].t;
-        if (real > 300 && wait > 60) {
-          const r = 6 + Math.min(1, wait / 500) * 18;
-          g.strokeStyle = red;
-          g.globalAlpha = 0.5;
-          g.beginPath();
-          g.arc(X(cur), Y(cur), r, 0, Math.PI * 2);
-          g.stroke();
-          g.globalAlpha = 1;
-          g.fillStyle = red;
-          g.font = "12px " + (css.getPropertyValue("--font").trim() || "sans-serif");
-          g.fillText(`${(Math.min(real, wait * 2) / 1000).toFixed(1)} s`, X(cur) + r + 4, Y(cur) + 4);
-        }
       }
       if (cur.k !== 3) {
-        g.fillStyle = red;
+        if (n < list.length && n > 0) {
+          const wait = at - tl[n - 1];
+          const real = list[n].t - list[n - 1].t;
+          if (real > 300 && wait > 60) {
+            const r = 6 + Math.min(1, wait / 500) * 18;
+            g.strokeStyle = red;
+            g.globalAlpha = 0.5;
+            g.beginPath();
+            g.arc(X(cur.x), Y(cur.y), r, 0, Math.PI * 2);
+            g.stroke();
+            g.globalAlpha = 1;
+            g.font = `12px ${font}`;
+            g.fillText(`${(Math.min(real, wait * 2) / 1000).toFixed(1)} s`, X(cur.x) + r + 4, Y(cur.y) + 4);
+          }
+        }
         g.beginPath();
-        g.arc(X(cur), Y(cur), 5, 0, Math.PI * 2);
+        g.arc(X(cur.x), Y(cur.y), 5, 0, Math.PI * 2);
         g.fill();
       }
+      g.restore();
+
       if (n < list.length) raf = requestAnimationFrame(draw);
       else setDone(true);
     };
