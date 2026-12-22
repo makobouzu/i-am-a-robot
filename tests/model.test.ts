@@ -14,8 +14,8 @@ test("the model ranks script > careful > casual, with room in between", () => {
   const [a, b, c] = [script, careful, casual].map((r) => overall(seed, r));
   console.log({ script: a, careful: b, casual: c });
   assert.ok(a >= 90, `script ${a}`);
-  assert.ok(b > 70 && b < 90, `careful ${b}`);
-  assert.ok(c > 25 && c < 55, `casual ${c}`);
+  assert.ok(b > 60 && b < 80, `careful ${b}`);
+  assert.ok(c > 20 && c < 45, `casual ${c}`);
 });
 test("a finger gets its own allowances", () => {
   const tap = [{ k: "offset", v: 13 }, { k: "hold", v: 110 }];

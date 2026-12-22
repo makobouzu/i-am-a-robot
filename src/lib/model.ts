@@ -49,13 +49,15 @@ const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 
 /**
  * How strictly the model's evidence is read. The classifier alone is hard on people (a careful hand lands at 50%),
- * so it is softened and shifted towards "machine": careful ≈ 80%, casual ≈ 40%, a script 95% and more.
+ * so it is softened and shifted towards "machine": on the checkbox and the characters careful ≈ 80%, casual ≈ 40%.
  * It changes neither the order of anyone's score nor what the model looks at. Raise EASE to be kinder still.
  */
-const SOFT = 0.6, EASE = 1.5;
+const SOFT = 0.6;
+/** the grid, the slider and the dial are read more strictly: what would be 60% there comes out as 40% */
+const EASE: Record<string, number> = { checkbox: 1.5, grid: 0.69, text: 1.5, slide: 0.69, rotate: 0.69 };
 
 /** machine % of one check (0–100) */
 export function machineOf(model: Model, id: string, params: Measured[], touch = false) {
   const m = model.checks[id];
-  return m ? 100 * sigmoid(SOFT * dot(m.w, vector(m, id, params, touch)) + EASE) : 0;
+  return m ? 100 * sigmoid(SOFT * dot(m.w, vector(m, id, params, touch)) + EASE[id]) : 0;
 }
