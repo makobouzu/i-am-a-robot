@@ -172,7 +172,7 @@ const en = {
     "This work inverts that arrangement and asks the viewer to behave as a robot: draw straight lines, type at a constant interval, never hesitate. The tasks are trivial. What is evaluated is not the answer but the bodily behaviour contained in the process of answering.",
     "The more deliberately one imitates mechanical behaviour, the more the residuals that cannot be controlled stand out: tremor, overshoot, irregular rhythm. Performing a robot becomes a way to expose the features the classifier reads as “human”, and to question a present in which the judgement of being human has been delegated to machines.",
   ],
-  credits: "Everything is measured in your browser; movements and keystrokes never leave it (key values are never stored, only their timing). Only your final robot % is sent, anonymously, to place you among other visitors: no movements, time, address or identifier are kept. Not affiliated with any CAPTCHA provider.",
+  credits: "Not affiliated with any CAPTCHA provider.",
 };
 
 type Dict = typeof en;
@@ -344,7 +344,7 @@ const ja: Dict = {
     "本作品はこの判定の構図を反転させ、鑑賞者にロボットとして振る舞うことを課す。直線を引くこと、一定の間隔で打鍵すること、ためらわないこと。課題自体は容易だが、評価されるのは解答ではなく、その過程に含まれる身体的な振る舞いである。",
     "機械的な振る舞いを意図的に模倣しようとするほど、手の震えやオーバーシュート、リズムの不均一さといった、制御しきれない差分が際立つ。ロボットを演じるという行為を通して、分類器が「人間らしさ」として読み取っている特徴をあぶり出すこと。それは同時に、人間性の判定を機械に委ねている現在を問い直す試みでもある。",
   ],
-  credits: "計測はすべてブラウザ内で行い、動きやキー入力のデータは端末の外に出ません(キーは内容を保存せず、タイミングだけを使います)。他の体験者との比較のために、最終的なロボット度(数値1つ)だけを匿名で送信します。動き・時刻・IPアドレス・識別子は保存しません。特定のCAPTCHAサービスとは関係ありません。",
+  credits: "特定のCAPTCHAサービスとは関係ありません。",
 };
 
 export const DICT: Record<Lang, Dict> = { en, ja };
