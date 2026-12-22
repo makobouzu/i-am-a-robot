@@ -4,6 +4,7 @@ import { isTypingKey } from "@/lib/keys";
 import { noteLength } from "@/lib/observer";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, rng, type TestProps } from "../ui";
+import { seeds } from "@/lib/puzzle";
 import { keystrokeMetrics } from "@/lib/metrics";
 
 const ALPHA = "ACEFHKMNPRTWY369"; // no look-alikes (A/4, X/7…)
@@ -21,7 +22,7 @@ function makeRound(seed: number) {
 export default function TextTest(p: TestProps) {
   const { t } = p;
   const [round, setRound] = useState(0);
-  const g = useMemo(() => makeRound((Date.now() ^ (round * 104729)) >>> 0), [round]);
+  const g = useMemo(() => makeRound(seeds().text), []);
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<"ok" | "bad" | null>(null);
   const shown = useRef(0);

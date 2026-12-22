@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Frame, OK_MS, useSquare, type TestProps } from "../ui";
+import { Frame, OK_MS, rng, useSquare, type TestProps } from "../ui";
 import { UprightFigure } from "../icons";
+import { seeds } from "@/lib/puzzle";
 import { dragMetrics, type Sample } from "@/lib/metrics";
 
 const TOL = 8; // degrees forgiven — like the real thing
@@ -11,7 +12,7 @@ const THUMB = 52;
 export default function RotateTest(p: TestProps) {
   const { t } = p;
   const [round, setRound] = useState(0);
-  const a0 = useMemo(() => 60 + Math.random() * 240, [round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const a0 = useMemo(() => 60 + rng(seeds().rotate)() * 240, []);
   const target = (360 - a0) % 360; // slider value (in degrees) that makes it upright
   const [boxRef, size] = useSquare<HTMLDivElement>(340);
   const trackW = size;

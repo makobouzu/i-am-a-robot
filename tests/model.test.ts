@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FEATURES, learn, machineOf, type Model } from "../src/lib/model.ts";
+import { FEATURES, machineOf, type Model } from "../src/lib/model.ts";
 
 const seed = JSON.parse(readFileSync(new URL("../src/lib/model.seed.json", import.meta.url), "utf8")) as Model;
 const mk = (v: Record<string, number>) => Object.keys(FEATURES).map((id) => ({ id, params: FEATURES[id].filter((k) => k in v).map((k) => ({ k, v: v[k] })) }));
@@ -19,23 +19,4 @@ test("the model ranks script > careful > casual, with room in between", () => {
 });
 test("more noise never looks more like a machine", () => {
   for (const id of Object.keys(FEATURES)) assert.ok(seed.checks[id].w.slice(0, -1).every((w) => w <= 0));
-});
-test("learning a failure makes the same movements look more human, less and less each time", () => {
-  let m = seed, prev = Infinity;
-  for (let i = 0; i < 40; i++) {
-    const next = learn(m, careful);
-    const gain = overall(m, careful) - overall(next, careful);
-    assert.ok(gain > 0 && gain < prev, `step ${i}: ${gain}`);
-    if (!i) console.log("first step", gain);
-    prev = gain;
-    m = next;
-  }
-  assert.equal(m.learned, 40);
-  assert.ok(overall(m, script) > 60, `script after 40: ${overall(m, script)}`);
-  console.log("script after 40", overall(m, script));
-});
-test("skipped checks leave their model untouched", () => {
-  const m = learn(seed, careful.slice(0, 1));
-  assert.deepEqual(m.checks.grid, seed.checks.grid);
-  assert.notDeepEqual(m.checks.checkbox.w, seed.checks.checkbox.w);
 });

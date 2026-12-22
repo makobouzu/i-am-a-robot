@@ -1,8 +1,7 @@
 /**
  * v2 — the judge is a learned model, not a rule.
  * One small logistic regression per check: P(machine | how you moved). It is trained offline
- * (scripts/train-seed.ts) and then goes on learning here, one visitor at a time, with an online Newton step:
- * the information matrix H grows with every specimen, so each new failure moves the model a little less.
+ * (scripts/train-seed.ts); here it only judges, on the visitor's own device. No AI service is called.
  *
  * Weights are kept ≤ 0: more noise can never make anyone look more like a machine.
  */
@@ -28,11 +27,9 @@ const COUNTS = new Set(["pauses", "misses", "fixes", "reversals"]);
 export interface CheckModel {
   mu: number[]; // average of each feature in the training data
   w: number[]; // weights, then the bias
-  H: number[][]; // information gathered so far
 }
 export interface Model {
   n: number; // training samples (made up, for the prototype)
-  learned: number; // visitors' failures learned since
   checks: Record<string, CheckModel>;
 }
 type Measured = Pick<Param, "k" | "v">;
@@ -52,57 +49,4 @@ const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 export function machineOf(model: Model, id: string, params: Measured[]) {
   const m = model.checks[id];
   return m ? 100 * sigmoid(dot(m.w, vector(m, id, params))) : 0;
-}
-
-/** solve A x = b (A symmetric, positive definite, tiny) */
-export function solve(A: number[][], b: number[]) {
-  const n = b.length;
-  const M = A.map((r, i) => [...r, b[i]]);
-  for (let i = 0; i < n; i++) {
-    let p = i;
-    for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
-    [M[i], M[p]] = [M[p], M[i]];
-    for (let r = 0; r < n; r++) {
-      if (r === i || !M[i][i]) continue;
-      const f = M[r][i] / M[i][i];
-      for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c];
-    }
-  }
-  return M.map((r, i) => r[n] / r[i]);
-}
-
-/** learn one visitor's failure (label: human). Returns a new model; checks they skipped stay as they were. */
-export function learn(model: Model, results: { id: string; params: Measured[] }[]): Model {
-  const checks = { ...model.checks };
-  for (const r of results) {
-    const m = checks[r.id];
-    if (!m) continue;
-    const x = vector(m, r.id, r.params);
-    const p = sigmoid(dot(m.w, x));
-    const H = m.H.map((row, i) => row.map((v, j) => v + p * (1 - p) * x[i] * x[j]));
-    const step = solve(H, x);
-    const last = m.w.length - 1;
-    checks[r.id] = { mu: m.mu, H, w: m.w.map((v, i) => { const u = v - p * step[i]; return i < last ? Math.min(0, u) : u; }) };
-  }
-  return { ...model, learned: model.learned + 1, checks };
-}
-
-/** in this prototype the model learns on this device only: the weights are kept, never the movements */
-const KEY = "iar.v2.model";
-export function loadModel(seed: Model): Model {
-  try {
-    const m = JSON.parse(localStorage.getItem(KEY) ?? "") as Model;
-    const ok = m.n === seed.n && Number.isInteger(m.learned) && Object.keys(FEATURES).every((id) => m.checks[id]?.w.length === FEATURES[id].length + 1 && m.checks[id].w.every(Number.isFinite));
-    if (ok) return m;
-  } catch {
-    /* nothing kept yet, or storage unavailable */
-  }
-  return seed;
-}
-export function keepModel(m: Model) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(m));
-  } catch {
-    /* storage unavailable: it learns for this visit only */
-  }
 }

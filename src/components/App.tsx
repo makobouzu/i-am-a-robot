@@ -10,6 +10,7 @@ import TextTest from "./tests/TextTest";
 import SliderTest from "./tests/SliderTest";
 import RotateTest from "./tests/RotateTest";
 import Result from "./Result";
+import { nextSet } from "@/lib/puzzle";
 import ASSETS from "@/lib/assets.generated.json";
 
 const TESTS = [GridTest, TextTest, SliderTest, RotateTest];
@@ -69,7 +70,7 @@ export default function App() {
   const cb = useRef<{ offset: number; hold: number; ratio: number | null }>({ offset: 0, hold: 0, ratio: null });
   useEffect(() => {
     const on = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || phase !== "intro") return;
+      if (e.pointerType !== "mouse" || phase !== "intro" || (!e.clientX && !e.clientY)) return; // (0, 0): no position yet
       path.current.push({ x: e.clientX, y: e.clientY });
       if (path.current.length > 600) path.current.shift();
     };
@@ -134,6 +135,7 @@ export default function App() {
     path.current = [];
     pressAt.current = 0;
     resetObserver();
+    nextSet();
     setResults([]);
     setIdx(0);
     setPhase("intro");

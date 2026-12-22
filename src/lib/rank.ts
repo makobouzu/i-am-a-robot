@@ -51,3 +51,8 @@ export function percentAbove(bins: number[], robot: number) {
   above += bins[i] / 2; // half of your own bin
   return (above / n) * 100;
 }
+
+/** the checks in order of appearance; a skipped one counts as 0 */
+export interface Scored { id: string; score: number }
+const CHECKS = ["checkbox", "grid", "text", "slide", "rotate"];
+export const machineOfCheck = (l: Scored[], phase: number) => l.find((x) => x.id === CHECKS[phase])?.score ?? 0;

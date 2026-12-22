@@ -6,20 +6,24 @@ import { fmt, type Param } from "@/lib/metrics";
 import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
 import { RANKS, percentAbove, robotShown, rankOf, robotPct, tells, toNext } from "@/lib/rank";
-import { loadModel, machineOf, type Model } from "@/lib/model";
+import { machineOf, type Model } from "@/lib/model";
 import SEED from "@/lib/model.seed.json";
-import { ORDER } from "@/lib/recorded";
+import { AI_NAME, aiRun } from "@/lib/puzzle";
 import Replay from "./Replay";
-import Compare from "./Compare";
-import Specimen, { type Kept } from "./Specimen";
+
+const model = SEED as Model;
+
+const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
 
 const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.unit}`}`;
 
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
   const { t } = p;
-  // v2: the measurements are the same, but a learned model turns them into robot % (one model for this whole result)
-  const [model] = useState<Model>(() => loadModel(SEED as Model));
-  const results = useMemo(() => p.results.map((r) => ({ ...r, score: machineOf(model, r.id, r.params) })), [p.results, model]);
+  // v2: the measurements are the same, but a learned model turns them into robot %
+  const results = useMemo(() => p.results.map((r) => ({ ...r, score: machineOf(model, r.id, r.params) })), [p.results]);
+  // the AI's own run of these puzzles, judged by the same model
+  const ai = useMemo(() => aiRun()?.results.map((r) => ({ id: r.id, score: machineOf(model, r.id, r.params) })) ?? null, []);
+  const aiShown = ai && robotShown(ORDER.map((id) => ai.find((x) => x.id === id)?.score ?? 0));
   const rows = ORDER.map((id, i) => ({ id, name: t.names[i], r: results.find((x) => x.id === id) }));
   const stats = useMemo(() => observerStats(), []);
   const scores = rows.map((r) => r.r?.score ?? 0); // skipped = 0% machine
@@ -44,9 +48,6 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   }, [pct]);
   const above = world ? percentAbove(world.bins, pct) : null;
   const [replay, setReplay] = useState(false);
-  const [compare, setCompare] = useState(false);
-  const [spec, setSpec] = useState(false);
-  const [kept, setKept] = useState<Kept | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [ranks, setRanks] = useState(false);
   const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
@@ -101,9 +102,10 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
     <section className={`reveal ${robot ? "robot" : "human"}`}>
       <div className="figures">
         <div className="dialBox">
-          <Dial value={shown / 100} text={scoreTxt} label={t.scoreLabel} ends={[t.dialHuman, t.dialRobot]} />
+          <Dial value={shown / 100} other={aiShown == null ? null : aiShown / 100} text={scoreTxt} label={t.scoreLabel} ends={[t.dialHuman, t.dialRobot]} />
           <div className="verdictText">
             <b>{robot ? t.bot : t.human}</b>
+            {aiShown != null && <span className="aiScore">{t.aiScore(AI_NAME, String(aiShown))}</span>}
           </div>
         </div>
         <div className="rankBox">
@@ -185,41 +187,25 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
         <button className="feature" onClick={() => setReplay(true)}>
           <svg viewBox="0 0 40 40" aria-hidden>
             <path d="M6 30 C 12 12, 20 26, 26 14 S 34 10, 34 10" fill="none" stroke="var(--human)" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M6 30 L 34 10" fill="none" stroke="var(--machine)" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" />
+            <path d="M6 30 L 34 10" fill="none" stroke="var(--machine)" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
           <b className="featureText">{t.replayBtn}</b>
         </button>
-        <button className="feature" onClick={() => setCompare(true)}>
+        <button className="feature" onClick={openCert}>
           <svg viewBox="0 0 40 40" aria-hidden>
-            <path d="M5 30 C 8 12, 13 26, 17 10" fill="none" stroke="var(--human)" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M23 30 L 35 10" fill="none" stroke="var(--machine)" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M20 6 V34" stroke="var(--line)" strokeWidth="1.5" />
+            <rect x="8" y="5" width="24" height="30" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M13 13 H27 M13 18 H27 M13 23 H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="27" cy="29" r="5" fill="none" stroke="var(--human)" strokeWidth="2" />
           </svg>
-          <b className="featureText">{t.cmpBtn}</b>
-        </button>
-        <button className="primary leave" onClick={() => setSpec(true)} disabled={robot}>
-          {robot ? t.spNone : kept ? t.spDone : t.spBtn}
+          <b className="featureText">{t.certBtn}</b>
         </button>
       </div>
       <div className="actions">
         <button className="ghost" onClick={p.onAgain}>{t.again}</button>
-        <button className="ghost" onClick={openCert}>{t.cert}</button>
         <button className="ghost" onClick={share}>{copied ? t.copied : t.share}</button>
       </div>
 
-      {compare && <Compare t={t} model={model} results={results} onClose={() => setCompare(false)} />}
-      {spec && (
-        <Specimen
-          t={t}
-          model={model}
-          results={results}
-          worst={gave[0] ? { test: gave[0].test, text: t.tell[gave[0].p.k]?.(show(gave[0].p)) ?? t.params[gave[0].p.k] } : null}
-          kept={kept}
-          onKept={setKept}
-          onClose={() => setSpec(false)}
-        />
-      )}
-      {replay && <Replay t={t} onClose={() => setReplay(false)} />}
+      {replay && <Replay t={t} yours={results} ai={ai} onClose={() => setReplay(false)} />}
 
       {ranks && (
         <div className="replaySheet" role="dialog" aria-modal="true" aria-label={t.rankListTitle} onClick={(e) => e.target === e.currentTarget && setRanks(false)}>
@@ -257,7 +243,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
 }
 
 /** Speedometer-style dial for the overall robot %: human (red) on the left, robot (blue) on the right. */
-function Dial({ value, text, label, ends }: { value: number; text: string; label: string; ends: [string, string] }) {
+function Dial({ value, other, text, label, ends }: { value: number; other: number | null; text: string; label: string; ends: [string, string] }) {
   const R = 78, cx = 100, cy = 98;
   const pt = (f: number, r = R) => {
     const a = Math.PI * (1 - f);
@@ -282,6 +268,7 @@ function Dial({ value, text, label, ends }: { value: number; text: string; label
       })}
       <text x={x0} y={cy + 16} textAnchor="middle" className="dialEnd">{ends[0]}</text>
       <text x={x1} y={cy + 16} textAnchor="middle" className="dialEnd">{ends[1]}</text>
+      {other != null && <circle cx={pt(other)[0]} cy={pt(other)[1]} r="5" fill="var(--card)" stroke="var(--machine)" strokeWidth="2.5" />}
       <g className="needle" style={{ transformOrigin: `${cx}px ${cy}px`, ["--sweep" as string]: `${-value * 180}deg` }}>
         <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" />
         <circle cx={cx} cy={cy} r="6" fill="var(--fg)" />

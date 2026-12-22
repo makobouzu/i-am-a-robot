@@ -96,6 +96,7 @@ export function startObserver() {
   t0 = performance.now();
   const touch = (e: PointerEvent): Partial<Ev> | undefined => (e.pointerType === "mouse" ? undefined : { m: 1 });
   const mv = (e: PointerEvent) => {
+    if (!e.clientX && !e.clientY) return; // no position yet: some browsers report (0, 0) first
     const list = e.getCoalescedEvents?.() ?? [];
     if (list.length) for (const c of list) push(c.clientX, c.clientY, 0, c.timeStamp, touch(e));
     else push(e.clientX, e.clientY, 0, e.timeStamp, touch(e));

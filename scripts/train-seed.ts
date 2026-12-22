@@ -6,7 +6,24 @@
  * can be felt. Replace sample() with recordings of real people (20–30) and real automation before showing it.
  */
 import { writeFileSync } from "node:fs";
-import { FEATURES, solve, vector, type CheckModel, type Model } from "../src/lib/model.ts";
+import { FEATURES, vector, type CheckModel, type Model } from "../src/lib/model.ts";
+
+/** solve A x = b (A symmetric, positive definite, tiny) */
+function solve(A: number[][], b: number[]) {
+  const n = b.length;
+  const M = A.map((r, i) => [...r, b[i]]);
+  for (let i = 0; i < n; i++) {
+    let p = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
+    [M[i], M[p]] = [M[p], M[i]];
+    for (let r = 0; r < n; r++) {
+      if (r === i || !M[i][i]) continue;
+      const f = M[r][i] / M[i][i];
+      for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c];
+    }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
 
 let s = 20261222;
 const rnd = () => {
@@ -38,11 +55,11 @@ function sample(id: string, kind: Kind) {
   return FEATURES[id].map((k) => ({ k, v: COUNT.has(k) ? times(T[k][c]) : around(T[k][c], 0.45) }));
 }
 
-const model: Model = { n: Object.values(N).reduce((a, b) => a + b, 0), learned: 0, checks: {} };
+const model: Model = { n: Object.values(N).reduce((a, b) => a + b, 0), checks: {} };
 for (const id of Object.keys(FEATURES)) {
   const d = FEATURES[id].length;
   const data = KINDS.flatMap((k) => Array.from({ length: N[k] }, () => ({ p: sample(id, k), y: k === "casual" || k === "careful" ? 0 : 1 })));
-  const m: CheckModel = { mu: new Array(d).fill(0), w: new Array(d + 1).fill(0), H: [] };
+  const m: CheckModel = { mu: new Array(d).fill(0), w: new Array(d + 1).fill(0) };
   const raw = data.map((e) => vector(m, id, e.p));
   m.mu = m.mu.map((_, i) => raw.reduce((a, x) => a + x[i], 0) / raw.length);
   const X = data.map((e) => vector(m, id, e.p));
@@ -59,10 +76,9 @@ for (const id of Object.keys(FEATURES)) {
     });
     const st = solve(H, g);
     m.w = m.w.map((v, i) => { const u = v - 0.7 * st[i]; return i < d ? Math.min(0, u) : u; });
-    m.H = H;
   }
   const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
-  m.mu = m.mu.map(r4); m.w = m.w.map(r4); m.H = m.H.map((r) => r.map(r4));
+  m.mu = m.mu.map(r4); m.w = m.w.map(r4);
   model.checks[id] = m;
   const hit = X.filter((x, i) => (x.reduce((a, v, k) => a + v * m.w[k], 0) > 0 ? 1 : 0) === data[i].y).length;
   console.log(id, "accuracy on its own training data", ((100 * hit) / X.length).toFixed(0) + "%", m.w.join(" "));

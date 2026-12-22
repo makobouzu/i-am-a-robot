@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, rng, useSquare, type TestProps } from "../ui";
 import { ICONS } from "../icons";
 import { gridMetrics } from "@/lib/metrics";
+import { seeds } from "@/lib/puzzle";
 import ASSETS from "@/lib/assets.generated.json";
 
 const TARGETS = ["light", "bike", "car"];
@@ -58,7 +59,7 @@ function makeRound(seed: number): { target: string; tiles: Tile[] } {
 export default function GridTest(p: TestProps) {
   const { t } = p;
   const [round, setRound] = useState(0);
-  const g = useMemo(() => makeRound((Date.now() ^ (round * 7919)) >>> 0), [round]);
+  const g = useMemo(() => makeRound(seeds().grid), []);
   const [sel, setSel] = useState<boolean[]>(() => new Array(9).fill(false));
   const [status, setStatus] = useState<"ok" | "bad" | null>(null);
   const [boxRef, size] = useSquare<HTMLDivElement>(400);

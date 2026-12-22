@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, OK_MS, rng, setupCanvas, useSquare, type TestProps } from "../ui";
+import { seeds } from "@/lib/puzzle";
 import { dragMetrics, type Sample } from "@/lib/metrics";
 
 const PIECE = 52;
@@ -54,9 +55,9 @@ export default function SliderTest(p: TestProps) {
   const W = size;
   const H = Math.round(W * 0.62);
   const geo = useMemo(() => {
-    const r = rng((Date.now() ^ (round * 15485863)) >>> 0);
+    const r = rng(seeds().slide);
     return { seed: Math.floor(r() * 1e9), tx: 0.42 + r() * 0.36, ty: 0.25 + r() * 0.4 };
-  }, [round]);
+  }, []);
   const tx = Math.round(geo.tx * (W - PIECE));
   const ty = Math.round(geo.ty * (H - PIECE));
   const maxX = Math.max(1, W - PIECE - 10);

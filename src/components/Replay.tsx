@@ -3,23 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import type { T } from "@/lib/i18n";
 import { getEvents, getLayout, type Ev, type Shape } from "@/lib/observer";
+import { fmt } from "@/lib/metrics";
+import { besideYou, leadOf, type AiHand } from "@/lib/beside";
+import { AI_NAME, aiRun } from "@/lib/puzzle";
+import { machineOfCheck, type Scored } from "@/lib/rank";
 
 /**
- * Your hand, replayed — on a sketch of each check's own screen (the boxes where its controls were).
- * Red: what you did. Blue: what a script would do with the same presses — straight to the centre of each
- * control at an even pace, dragging at a constant speed to exactly the right place.
+ * You and an AI, on the same puzzle — over a sketch of the check's own screen (the boxes where its controls were).
+ * Red: what you did. Blue: what an AI really did when it solved this very puzzle (recorded once, lib/ai-run.json).
  * One check at a time, at real speed (pauses longer than 1.5 s are shortened); tap for the next check.
  */
 type Pt = { x: number; y: number };
 const SLIDE_MAX_PAD = 10; // SliderTest: maxX = width − piece − 10
 const SLIDE_TOL = 6, ROT_TOL = 8;
 
-export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
+export default function Replay({ t, yours, ai, onClose }: { t: T; yours: Scored[]; ai: Scored[] | null; onClose(): void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [run, setRun] = useState(0);
   const [step, setStep] = useState(0); // which check is playing
   const [count, setCount] = useState(5);
   const [label, setLabel] = useState("");
+  const [ph, setPh] = useState(0);
   const [done, setDone] = useState(false);
   const [touch, setTouch] = useState(false);
   const [keys, setKeys] = useState(false);
@@ -75,9 +79,8 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       view: { x: number; y: number; w: number; h: number };
       vw: number;
       vh: number;
-      way: { p: Pt; t: number; v?: number }[]; // machine: position (and control value) at time
+      hand: AiHand | null; // the AI on the same puzzle, moved onto this screen
       taps: { e: Ev; c: Pt }[]; // your presses and the centre of what each pressed
-      keyLen: number; // characters in the answer (text check)
       touch: boolean;
       drag: null | { kind: "slide" | "rot"; target: number; max: number; track: Shape; thumb: Shape };
     };
@@ -100,33 +103,8 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           ? { kind: "rot", target: track.v, max: track.m ?? track.w * vw - thumb.w * vw, track, thumb }
           : { kind: "slide", target: track.v, max: Math.max(1, track.w * vw - thumb.w * vw - SLIDE_MAX_PAD), track, thumb };
       }
-      // machine: what a script would do on this screen — only the right answer, at an even pace
       const ev = list.slice(i0, i1 + 1);
-      const start: Pt = { x: ev[0].x, y: ev[0].y };
-      const T0 = tl[i0], T1 = Math.max(tl[i1], T0 + 1);
-      const btn = shapes.filter((s) => s.k === "btn").sort((a, b) => b.x - a.x)[0]; // the primary button is on the right
-      const box = shapes.find((s) => s.k === "box");
-      const cells = shapes.filter((s) => s.k === "cell");
-      let way: Plan["way"];
-      if (drag) {
-        // drags: straight to the handle, one constant-speed move to exactly the target — done early
-        const d = drag;
-        const y = d.thumb.y + d.thumb.h / 2;
-        const x0 = d.track.x + d.thumb.w / 2;
-        const toX = (v: number) => x0 + (d.kind === "slide" ? v : (v / 360) * d.max) / vw;
-        way = [
-          { p: start, t: T0 },
-          { p: { x: toX(0), y }, t: T0 + 400, v: 0 },
-          { p: { x: toX(d.target), y }, t: T0 + 1100, v: d.target },
-        ];
-      } else if (cells.length) {
-        // the image grid: the right tiles only, in reading order, then Verify
-        const right = cells.filter((s) => s.v === 1).sort((a, b) => a.y - b.y || a.x - b.x);
-        const stops = [...right.map(center), ...(btn ? [center(btn)] : [])];
-        way = [{ p: start, t: T0 }, ...stops.map((p, k) => ({ p, t: T0 + ((T1 - T0) * (k + 1)) / stops.length }))];
-      } else if (box) {
-        way = [{ p: start, t: T0 }, { p: center(box), t: T1 }];
-      } else way = [{ p: start, t: T0 }];
+      const hand = besideYou(aiRun(), ph, L);
       // your presses, each paired with the centre of what it pressed (to show how far off it was)
       const hits = shapes.filter((s) => s.k === "box" || s.k === "cell" || s.k === "btn" || s.k === "input");
       const taps = ev
@@ -135,12 +113,12 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           const hit = hits.filter((s) => inside(s, e)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
           return { e, c: hit ? center(hit) : { x: e.x, y: e.y } };
         });
-      const keyLen = shapes.find((s) => s.k === "cap")?.v ?? 0;
-      plans.push({ ph, i0, i1, shapes, view, vw, vh, way, drag, taps, keyLen, touch: ev.some((e) => e.m) });
+      plans.push({ ph, i0, i1, shapes, view, vw, vh, hand, drag, taps, touch: ev.some((e) => e.m) });
     }
 
     setCount(plans.length);
     const plan = plans[Math.min(step, plans.length - 1)];
+    setPh(plan.ph);
     setLabel(`${plan.ph + 1} / 5 · ${t.names[plan.ph]}`);
     setTouch(plan.touch);
     setKeys(list.slice(plan.i0, plan.i1 + 1).some((e) => e.k === 3 && !e.u));
@@ -192,19 +170,14 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           }
         }
       }
-      // the machine at this moment
-      const w = plan.way;
-      let mp: Pt = w[0].p, mv = 0;
-      for (let k = 0; k < w.length; k++) {
-        if (at < w[k].t) break;
-        mp = w[k].p;
-        if (w[k].v != null) mv = w[k].v!;
-        if (k + 1 < w.length && at < w[k + 1].t) {
-          const f = (at - w[k].t) / (w[k + 1].t - w[k].t);
-          mp = { x: w[k].p.x + (w[k + 1].p.x - w[k].p.x) * f, y: w[k].p.y + (w[k + 1].p.y - w[k].p.y) * f };
-          if (w[k].v != null && w[k + 1].v != null) mv = w[k].v! + (w[k + 1].v! - w[k].v!) * f;
-        }
-      }
+      // the AI at this moment (its clock starts when the check appears, like yours)
+      const ran = at - tl[plan.i0];
+      const hand = plan.hand;
+      const w = hand?.pts ?? [];
+      let hi = 0;
+      while (hi + 1 < w.length && w[hi + 1].t <= ran) hi++;
+      let mv = 0;
+      for (let k = 0; k <= hi && k < w.length; k++) if (w[k].v != null) mv = w[k].v!;
 
       // ---- the screen sketch
       for (const s of plan.shapes) {
@@ -262,11 +235,10 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
             g.strokeStyle = muted;
             g.setLineDash([3, 3]);
             g.strokeRect(atX(d.target) + 1, py + ph - sq, sq, sq); // the gap to fill
+            g.setLineDash([]);
             g.lineWidth = 2;
             g.strokeStyle = blue;
-            g.setLineDash([4, 4]);
-            g.strokeRect(atX(mv) + 1, py + ph - sq, sq, sq);
-            g.setLineDash([]);
+            if (hand) g.strokeRect(atX(mv) + 1, py + ph - sq, sq, sq);
             g.strokeStyle = red;
             g.strokeRect(atX(yourV) + 1, py + ph - sq, sq, sq);
           }
@@ -288,15 +260,15 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
             };
             g.fillStyle = muted;
             g.fillRect(cx - 1, cy - r - 12, 2, 8); // the upright mark
-            arm(mv, blue, true);
+            if (hand) arm(mv, blue, false);
             arm(yourV, red, false);
           }
         }
-        knob(mv, blue, true);
+        if (hand) knob(mv, blue, false);
         knob(yourV, red, false);
       }
 
-      // a strip of beats: the machine's even ones (blue, top) over yours (red, bottom)
+      // a strip of beats: the AI's (blue, top) over yours (red, bottom)
       const strip = (x0: number, x1: number, y0: number, title: string) => {
         g.fillStyle = muted;
         g.font = `11px ${font}`;
@@ -310,7 +282,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       };
 
       // keys, on one time axis from when the check appeared:
-      // the machine types the answer at once at an even speed (blue); you (red) — bar length = how long each key
+      // the AI's (blue); yours (red) — bar length = how long each key
       // was held, × = deleted, and a dashed line where an answer was sent and judged wrong (a new puzzle follows)
       const keysAll = list.slice(plan.i0, plan.i1 + 1).filter((e) => e.k === 3 && !e.u);
       if (keysAll.length > 1) {
@@ -322,20 +294,20 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         const send = plan.shapes.filter((s) => s.k === "btn").sort((a, b) => b.x - a.x)[0];
         const sends = list.slice(plan.i0, plan.i1 + 1).filter((e) => (e.k === 3 && e.u) || (e.k === 1 && send && inside(send, e)));
         const misses = sends.slice(0, -1);
-        const A0 = list[plan.i0].t;
-        const MK0 = 700, MKS = 260; // the machine: starts 0.7 s in, one key every 260 ms — even, not superhuman
-        const mk = plan.keyLen || keysAll.filter((e) => !e.d).length;
+        // both from the moment the characters appeared
+        const A0 = list[plan.i0].t - leadOf(list[plan.i0 - 1]?.t, list[plan.i0].t);
         const yourEnd = Math.max(...keysAll.map((e) => ups.get(e.i ?? -1) ?? e.t));
-        const A1 = Math.max(yourEnd, A0 + MK0 + mk * MKS) + 200;
+        const A1 = Math.max(yourEnd, A0 + (hand?.keys[hand.keys.length - 1]?.raw ?? 0)) + 200;
         const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 24;
         const tx = (tt: number) => L + ((Rr - L) * (tt - A0)) / (A1 - A0);
         strip(L, Rr, yk, t.replayKeys);
         const nowT = list[Math.max(plan.i0, n - 1)].t;
         g.fillStyle = blue;
-        for (let i = 0; i < mk; i++) {
-          const tt = A0 + MK0 + i * MKS;
-          if (at - tl[plan.i0] >= MK0 + i * MKS) g.fillRect(tx(tt) - 1, yk, 2, 12);
+        if (hand && hand.lead > 600 && hand.keys[0] && ran < hand.keys[0].t) {
+          g.font = `12px ${font}`;
+          g.fillText(`${AI_NAME}: ${t.thinking((hand.lead / 1000).toFixed(1))}`, 8, 18);
         }
+        for (const k of hand?.keys ?? []) if (k.t <= ran) g.fillRect(tx(A0 + k.raw) - 1.5, yk, 3, 12);
         let chars = 0;
         let mi = 0;
         for (const e of seg) {
@@ -396,7 +368,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
 
       // taps: when you pressed, against an even beat — at the top of the screen picture
       const taps = plan.taps;
-      const mTaps = w.slice(1);
+      const mTaps = w.filter((q) => q.down);
       const typing = keysAll.length > 1;
       if (taps.length > 2 && !plan.drag && !typing) {
         const [fx, fy, fwid] = (() => {
@@ -404,39 +376,49 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
           return f ? R(f) : [ox, oy, fw];
         })();
         const L = fx + 16, Rr = fx + fwid - 16, yk = fy + 24;
-        const a0 = taps[0].e.t, a1 = Math.max(a0 + 1, taps[taps.length - 1].e.t);
+        // both from their own first tap, on one scale
+        const a0 = taps[0].e.t, b0 = mTaps[0]?.raw ?? 0;
+        const a1 = a0 + Math.max(1, taps[taps.length - 1].e.t - a0, (mTaps[mTaps.length - 1]?.raw ?? 0) - b0);
         strip(L, Rr, yk, t.replayTaps);
         g.fillStyle = blue;
-        mTaps.forEach((q, i) => {
-          if (q.t <= at) g.fillRect(L + ((Rr - L) * i) / Math.max(1, mTaps.length - 1) - 1, yk, 2, 12);
-        });
+        for (const q of mTaps) if (q.t <= ran) g.fillRect(L + ((Rr - L) * (q.raw - b0)) / (a1 - a0) - 1.5, yk, 3, 12);
         g.fillStyle = red;
         for (const q of taps) if (q.e.t <= cur.t) g.fillRect(L + ((Rr - L) * (q.e.t - a0)) / (a1 - a0) - 1.5, yk + 17, 3, 12);
       }
 
       if (!typing) {
-      // ---- the machine: its straight, dashed path and its cursor
-      g.setLineDash([6, 6]);
-      g.strokeStyle = blue;
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(X(w[0].p.x), Y(w[0].p.y));
-      for (const q of w) if (q.t <= at) g.lineTo(X(q.p.x), Y(q.p.y));
-      g.lineTo(X(mp.x), Y(mp.y));
-      g.stroke();
-      g.setLineDash([]);
-      g.fillStyle = blue;
-      for (const q of w.slice(1)) {
-        if (q.t > at) break;
+      // ---- the AI: its real path, its presses, and how long it stopped to think
+      if (w.length && ran < w[0].t) {
+        if (hand!.lead > 600) {
+          g.fillStyle = blue;
+          g.font = `12px ${font}`;
+          g.fillText(`${AI_NAME}: ${t.thinking((hand!.lead / 1000).toFixed(1))}`, 8, 18);
+        }
+      } else if (w.length) {
+        const q = w[hi];
+        g.strokeStyle = blue;
+        g.lineWidth = 2;
         g.beginPath();
-        g.arc(X(q.p.x), Y(q.p.y), 3.5, 0, Math.PI * 2);
+        for (let k = 0; k <= hi; k++) k ? g.lineTo(X(w[k].x), Y(w[k].y)) : g.moveTo(X(w[k].x), Y(w[k].y));
+        g.stroke();
+        g.fillStyle = blue;
+        for (let k = 0; k <= hi; k++)
+          if (w[k].down) {
+            g.beginPath();
+            g.arc(X(w[k].x), Y(w[k].y), 3.5, 0, Math.PI * 2);
+            g.fill();
+          }
+        g.beginPath();
+        g.arc(X(q.x), Y(q.y), 5, 0, Math.PI * 2);
         g.fill();
+        const nx = w[hi + 1];
+        if (nx && nx.raw - q.raw > 600) {
+          const said = t.thinking(((nx.raw - q.raw) / 1000).toFixed(1));
+          g.font = `12px ${font}`;
+          const tw = g.measureText(said).width;
+          g.fillText(said, Math.min(W - tw - 4, Math.max(4, X(q.x) + 10)), Math.max(14, Y(q.y) - 8));
+        }
       }
-      g.strokeStyle = blue;
-      g.lineWidth = 2;
-      g.beginPath();
-      g.arc(X(mp.x), Y(mp.y), 6, 0, Math.PI * 2);
-      g.stroke();
 
       // ---- you: the trail (with a finger, only while it touched the screen), presses and pauses
       g.strokeStyle = red;
@@ -509,7 +491,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
       }
       g.restore();
 
-      if (at < tl[plan.i1] + 600) raf = requestAnimationFrame(draw);
+      if (at < Math.max(tl[plan.i1], tl[plan.i0] + (hand?.end ?? 0)) + 600) raf = requestAnimationFrame(draw);
       else setDone(true);
     };
     setDone(false);
@@ -517,6 +499,7 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
     return () => cancelAnimationFrame(raf);
   }, [run, step, t]);
 
+  const pctOf = (l: Scored[]) => fmt(machineOfCheck(l, ph), 0);
   const last = step >= count - 1;
   const next = () => {
     if (!done) return;
@@ -535,8 +518,8 @@ export default function Replay({ t, onClose }: { t: T; onClose(): void }) {
         </header>
         <canvas ref={ref} className="replayCanvas" onClick={() => setRun((r) => r + 1)} />
         <p className="replayLegend">
-          <span className="you">{t.you}</span>
-          <span className="ideal">{t.ideal}</span>
+          <span className="you">{t.aiScore(t.you, pctOf(yours))}</span>
+          {ai && <span className="ideal">{t.aiScore(AI_NAME, pctOf(ai))}</span>}
           {keys && <span className="del">{t.replayDel}</span>}
           {keys && <span className="miss">{t.replayMiss}</span>}
           <span className="note">{touch ? t.replayTouch : t.replayNote}</span>
