@@ -18,7 +18,7 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function GET() {
   if (!dbEnabled()) return json({ error: "offline" }, 503);
   try {
-    const rows = await listDesc(COL, "at", LIST);
+    const rows: Record<string, unknown>[] = await listDesc(COL, "at", LIST);
     const moves = rows.flatMap((d) => {
       try {
         const m = checkMove(JSON.parse(String(d.m)));
