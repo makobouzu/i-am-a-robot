@@ -197,11 +197,11 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           <b className="featureText">{t.replayBtn}</b>
         </button>
         <button className="feature" onClick={() => setArchive(true)}>
-          <svg viewBox="0 0 40 40" aria-hidden fill="none" stroke="var(--human)" strokeWidth="2" strokeLinecap="round">
-            <path d="M5 16 C 8 6, 12 18, 16 7" />
-            <path d="M23 13 C 27 17, 29 5, 35 9" />
-            <path d="M5 33 C 10 24, 12 36, 16 25" />
-            <path d="M23 26 C 26 36, 31 22, 35 32" />
+          <svg viewBox="0 0 40 40" aria-hidden fill="none" stroke="var(--human)" strokeWidth="2.5" strokeLinecap="round">
+            <circle cx="14" cy="13" r="5.5" />
+            <path d="M4 32 C 4 24, 9 22, 14 22 S 24 24, 24 32" />
+            <path d="M25 8 A 5.5 5.5 0 0 1 25 18" />
+            <path d="M29 22.6 C 34 24, 36 27, 36 32" />
           </svg>
           <b className="featureText">{t.arBtn}</b>
         </button>

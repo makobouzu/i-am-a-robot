@@ -451,3 +451,6 @@ button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
 .arWhat { margin: 0; font-size: 14px; line-height: 24px; }
 .arErr { margin: 0; font-size: 12px; line-height: 16px; color: var(--human); }
 @media (min-width: 760px) { .archive > footer { grid-template-columns: 1fr auto; align-items: center; } .arPages { width: 240px; } .archive > footer .primary { grid-column: 2; } }
+
+.replayCard .row.three { grid-template-columns: repeat(3, 1fr); }
+.replayCard .row.three button { padding: 0 4px; }
