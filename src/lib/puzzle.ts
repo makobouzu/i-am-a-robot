@@ -19,7 +19,7 @@ export const chooseSet = (n: number) => { set = n % SEEDS.length; };
 
 export interface AiRun {
   results: { id: string; params: { k: string; v: number }[] }[];
-  trail: { layout: Layout | null; events: Ev[] }[];
+  trail: { layout: Layout | null; events: Ev[]; lead: number }[]; // lead: ms it looked at the check before moving
 }
 const AI = RUN as unknown as { name: string; date: string; runs: (AiRun | null)[] };
 export const AI_NAME = AI.name;

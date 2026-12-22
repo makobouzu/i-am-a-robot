@@ -14,8 +14,8 @@ test("the model ranks script > careful > casual, with room in between", () => {
   const [a, b, c] = [script, careful, casual].map((r) => overall(seed, r));
   console.log({ script: a, careful: b, casual: c });
   assert.ok(a >= 90, `script ${a}`);
-  assert.ok(b > 25 && b < 80, `careful ${b}`);
-  assert.ok(c < 20, `casual ${c}`);
+  assert.ok(b > 70 && b < 90, `careful ${b}`);
+  assert.ok(c > 25 && c < 55, `casual ${c}`);
 });
 test("more noise never looks more like a machine", () => {
   for (const id of Object.keys(FEATURES)) assert.ok(seed.checks[id].w.slice(0, -1).every((w) => w <= 0));

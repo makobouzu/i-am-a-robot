@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { T } from "@/lib/i18n";
 import { getEvents, getLayout, type Ev, type Shape } from "@/lib/observer";
 import { fmt } from "@/lib/metrics";
-import { besideYou, leadOf, type AiHand } from "@/lib/beside";
+import { besideYou, type AiHand } from "@/lib/beside";
 import { AI_NAME, aiRun } from "@/lib/puzzle";
 import { machineOfCheck, type Scored } from "@/lib/rank";
 
@@ -294,10 +294,10 @@ export default function Replay({ t, yours, ai, onClose }: { t: T; yours: Scored[
         const send = plan.shapes.filter((s) => s.k === "btn").sort((a, b) => b.x - a.x)[0];
         const sends = list.slice(plan.i0, plan.i1 + 1).filter((e) => (e.k === 3 && e.u) || (e.k === 1 && send && inside(send, e)));
         const misses = sends.slice(0, -1);
-        // both from the moment the characters appeared
-        const A0 = list[plan.i0].t - leadOf(list[plan.i0 - 1]?.t, list[plan.i0].t);
+        // both from their own first key, on one scale (the waiting before it is written out instead)
+        const A0 = keysAll[0].t, B0 = hand?.keys[0]?.raw ?? 0;
         const yourEnd = Math.max(...keysAll.map((e) => ups.get(e.i ?? -1) ?? e.t));
-        const A1 = Math.max(yourEnd, A0 + (hand?.keys[hand.keys.length - 1]?.raw ?? 0)) + 200;
+        const A1 = Math.max(yourEnd, A0 + (hand?.keys.length ? hand.keys[hand.keys.length - 1].raw + hand.keys[hand.keys.length - 1].hold - B0 : 0)) + 100;
         const L = ix + 8, Rr = ix + iw - 8, yk = iy + ih + 24;
         const tx = (tt: number) => L + ((Rr - L) * (tt - A0)) / (A1 - A0);
         strip(L, Rr, yk, t.replayKeys);
@@ -307,7 +307,7 @@ export default function Replay({ t, yours, ai, onClose }: { t: T; yours: Scored[
           g.font = `12px ${font}`;
           g.fillText(`${AI_NAME}: ${t.thinking((hand.lead / 1000).toFixed(1))}`, 8, 18);
         }
-        for (const k of hand?.keys ?? []) if (k.t <= ran) g.fillRect(tx(A0 + k.raw) - 1.5, yk, 3, 12);
+        for (const k of hand?.keys ?? []) if (k.t <= ran) g.fillRect(tx(A0 + k.raw - B0) - 1.5, yk, Math.max(3, tx(A0 + k.hold) - tx(A0)), 12);
         let chars = 0;
         let mi = 0;
         for (const e of seg) {
@@ -388,13 +388,12 @@ export default function Replay({ t, yours, ai, onClose }: { t: T; yours: Scored[
 
       if (!typing) {
       // ---- the AI: its real path, its presses, and how long it stopped to think
-      if (w.length && ran < w[0].t) {
-        if (hand!.lead > 600) {
-          g.fillStyle = blue;
-          g.font = `12px ${font}`;
-          g.fillText(`${AI_NAME}: ${t.thinking((hand!.lead / 1000).toFixed(1))}`, 8, 18);
-        }
-      } else if (w.length) {
+      if (hand && hand.lead > 600 && ran < Math.max(1500, w[0]?.t ?? 0)) {
+        g.fillStyle = blue;
+        g.font = `12px ${font}`;
+        g.fillText(`${AI_NAME}: ${t.thinking((hand.lead / 1000).toFixed(1))}`, 8, 18);
+      }
+      if (w.length && ran >= w[0].t) {
         const q = w[hi];
         g.strokeStyle = blue;
         g.lineWidth = 2;

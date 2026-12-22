@@ -45,8 +45,15 @@ export function vector(m: CheckModel, id: string, params: Measured[]) {
 const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 
+/**
+ * How strictly the model's evidence is read. The classifier alone is hard on people (a careful hand lands at 50%),
+ * so it is softened and shifted towards "machine": careful ≈ 80%, casual ≈ 40%, a script 95% and more.
+ * It changes neither the order of anyone's score nor what the model looks at. Raise EASE to be kinder still.
+ */
+const SOFT = 0.6, EASE = 1.5;
+
 /** machine % of one check (0–100) */
 export function machineOf(model: Model, id: string, params: Measured[]) {
   const m = model.checks[id];
-  return m ? 100 * sigmoid(dot(m.w, vector(m, id, params))) : 0;
+  return m ? 100 * sigmoid(SOFT * dot(m.w, vector(m, id, params)) + EASE) : 0;
 }

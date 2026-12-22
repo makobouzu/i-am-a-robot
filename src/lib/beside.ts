@@ -12,13 +12,11 @@ export interface AiPoint {
 }
 export interface AiHand {
   pts: AiPoint[];
-  keys: { t: number; raw: number }[];
+  keys: { t: number; raw: number; hold: number }[]; // hold: how long the key was down
   lead: number; // how long it looked at the check before moving at all (ms, as it really was)
   end: number;
 }
 const CAP = 1500;
-/** time between a check appearing and the first movement on it: the gap after the last one, less the "✓ Correct" pause */
-export const leadOf = (prev: number | undefined, first: number) => (prev == null ? 0 : Math.max(0, first - prev - 650));
 const inside = (s: Shape, e: { x: number; y: number }) => e.x >= s.x && e.x <= s.x + s.w && e.y >= s.y && e.y <= s.y + s.h;
 const of = (L: Layout, k: Shape["k"]) => L.shapes.filter((s) => s.k === k);
 
@@ -31,10 +29,11 @@ export function besideYou(run: AiRun | null, phase: number, you: Layout | null):
   if (right(L) !== right(you)) return null;
 
   const ev: Ev[] = rec.events.map((e) => ({ ...e, y: e.y + ((e.s ?? 0) - L.sy) / L.vh }));
-  const before = run?.trail[phase - 1]?.events;
-  const lead = phase > 1 ? leadOf(before?.[before.length - 1]?.t, ev[0].t) : 0;
+  const lead = rec.lead;
   const t0 = ev[0].t - lead;
-  let acc = Math.min(CAP, lead);
+  // sliding and turning: nothing to see until it takes hold of the handle, so start almost at once
+  const drags = of(L, "track").length > 0;
+  let acc = drags ? 0 : Math.min(CAP, lead);
   const tl = ev.map((e, i) => (i ? (acc += Math.min(CAP, e.t - ev[i - 1].t)) : acc));
 
   // one spot on the AI's screen → the same spot of the same control on yours
@@ -89,8 +88,10 @@ export function besideYou(run: AiRun | null, phase: number, you: Layout | null):
     const wx = dx - cx, wy = dy - cy;
     return { x: (cx + f * wx - g * wy) / you.vw, y: (cy + f * wy + g * wx) / you.vh, ...base };
   });
-  const keys = ev.map((e, i) => ({ e, i })).filter((q) => q.e.k === 3 && !q.e.u).map((q) => ({ t: tl[q.i], raw: q.e.t - t0 }));
+  const keys = ev.map((e, i) => ({ e, i })).filter((q) => q.e.k === 3 && !q.e.u).map((q) => ({ t: tl[q.i], raw: q.e.t - t0, hold: Math.max(0, (ev.find((u) => u.k === 4 && u.i === q.e.i)?.t ?? q.e.t) - q.e.t) }));
   // its cursor jumps in from wherever the browser tool left it: on the checks, begin at its first press
   const go = phase > 0 ? Math.max(0, pts.findIndex((q) => q.down)) : 0;
-  return { pts: pts.slice(go), keys, lead, end: acc };
+  const shown = pts.slice(go);
+  const early = drags ? shown[0].t - 300 : 0;
+  return { pts: shown.map((q) => ({ ...q, t: q.t - early })), keys, lead, end: acc - early };
 }
