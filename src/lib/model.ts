@@ -21,6 +21,8 @@ export const FEATURES: Record<string, string[]> = {
   slide: ["targetOffset", "speed", "reversals", "pauses", "misses"],
   rotate: ["angleOffset", "speed", "reversals", "pauses", "misses"],
 };
+/** a finger is less exact than a mouse: the same amount counts for less */
+const FINGER: Record<string, number> = { offset: 3, hold: 1.6, tileOffset: 2, firstTap: 1.3, rhythm: 1.3, firstKey: 2, keyJitter: 1.8, keyHold: 1.6, targetOffset: 1.8, angleOffset: 1.8, speed: 1.4 };
 /** counted slips: not listed = none happened (other missing values are unknown and take the average) */
 const COUNTS = new Set(["pauses", "misses", "fixes", "reversals"]);
 
@@ -34,11 +36,11 @@ export interface Model {
 }
 type Measured = Pick<Param, "k" | "v">;
 
-export function vector(m: CheckModel, id: string, params: Measured[]) {
+export function vector(m: CheckModel, id: string, params: Measured[], touch = false) {
   const x = FEATURES[id].map((k, i) => {
     const p = params.find((q) => q.k === k);
     if (!p || !Number.isFinite(p.v)) return COUNTS.has(k) ? -m.mu[i] : 0;
-    return Math.min(4, Math.log(1 + Math.max(0, p.v) / REF[k])) - m.mu[i];
+    return Math.min(4, Math.log(1 + Math.max(0, p.v) / (REF[k] * (touch ? FINGER[k] ?? 1 : 1)))) - m.mu[i];
   });
   return [...x, 1];
 }
@@ -53,7 +55,7 @@ const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 const SOFT = 0.6, EASE = 1.5;
 
 /** machine % of one check (0–100) */
-export function machineOf(model: Model, id: string, params: Measured[]) {
+export function machineOf(model: Model, id: string, params: Measured[], touch = false) {
   const m = model.checks[id];
-  return m ? 100 * sigmoid(SOFT * dot(m.w, vector(m, id, params)) + EASE) : 0;
+  return m ? 100 * sigmoid(SOFT * dot(m.w, vector(m, id, params, touch)) + EASE) : 0;
 }

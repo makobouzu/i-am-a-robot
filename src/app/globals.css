@@ -417,3 +417,5 @@ button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
 .replayLegend .note { white-space: pre-line; }
 .replayLegend .ideal::before { border-top-style: solid; }
 .replayLegend .you, .replayLegend .ideal { font-weight: 500; color: var(--fg); }
+/* an open sheet covers everything, the top bar included */
+.main:has(.replaySheet, .certSheet) { z-index: 3; }

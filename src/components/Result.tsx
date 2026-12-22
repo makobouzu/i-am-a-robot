@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { T } from "@/lib/i18n";
-import { fmt, type Param } from "@/lib/metrics";
+import { fmt, touchIn, type Param } from "@/lib/metrics";
 import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
 import { RANKS, percentAbove, robotShown, rankOf, robotPct, tells, toNext } from "@/lib/rank";
@@ -20,7 +20,7 @@ const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.uni
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
   const { t } = p;
   // v2: the measurements are the same, but a learned model turns them into robot %
-  const results = useMemo(() => p.results.map((r) => ({ ...r, score: machineOf(model, r.id, r.params) })), [p.results]);
+  const results = useMemo(() => p.results.map((r) => ({ ...r, score: machineOf(model, r.id, r.params, touchIn(ORDER.indexOf(r.id))) })), [p.results]);
   // the AI's own run of these puzzles, judged by the same model
   const ai = useMemo(() => aiRun()?.results.map((r) => ({ id: r.id, score: machineOf(model, r.id, r.params) })) ?? null, []);
   const aiShown = ai && robotShown(ORDER.map((id) => ai.find((x) => x.id === id)?.score ?? 0));
