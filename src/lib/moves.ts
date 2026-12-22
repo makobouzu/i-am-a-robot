@@ -1,4 +1,5 @@
 import { getEvents, getLayout, type Shape } from "./observer";
+import { setNo } from "./puzzle";
 import type { Param } from "./metrics";
 import type { TestResult } from "@/components/ui";
 
@@ -11,6 +12,7 @@ export const CHECKS = ["checkbox", "grid", "text", "slide", "rotate"];
 export type Step = [number, number, number, number, number];
 export interface Move {
   id: string;
+  s: number; // which set of puzzles (so that the AI's run of the same one can be laid over it)
   c: number; // which check
   k: string; // what gave them away…
   v: number; // …and by how much
@@ -68,9 +70,9 @@ export function yourMove(results: TestResult[], worst: { test: number; p: Param 
     ]);
   const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
   return {
-    c, k: p.k, v: r4(p.v), r: Math.round(r.score), touch: ev.some((q) => q.m === 1), vw: Math.round(L.vw), vh: Math.round(L.vh),
-    // where the controls were; not which tiles were right
-    shapes: L.shapes.map((s) => ({ k: s.k, x: r4(s.x), y: r4(s.y), w: r4(s.w), h: r4(s.h), ...((s.k === "track") && s.v != null ? { v: r4(s.v), ...(s.m != null ? { m: r4(s.m) } : {}) } : {}) })),
+    s: setNo(), c, k: p.k, v: r4(p.v), r: Math.round(r.score), touch: ev.some((q) => q.m === 1), vw: Math.round(L.vw), vh: Math.round(L.vh),
+    // where the controls were (and which tiles were right, to know it is still the puzzle the AI solved)
+    shapes: L.shapes.map((s) => ({ k: s.k, x: r4(s.x), y: r4(s.y), w: r4(s.w), h: r4(s.h), ...((s.k === "track" || s.k === "cell") && s.v != null ? { v: r4(s.v), ...(s.m != null ? { m: r4(s.m) } : {}) } : {}) })),
     e,
   };
 }
@@ -81,6 +83,7 @@ const num = (x: unknown, a: number, b: number): x is number => typeof x === "num
 export function checkMove(b: unknown): Omit<Move, "id"> | null {
   if (!b || typeof b !== "object") return null;
   const m = b as Record<string, unknown>;
+  if (!num(m.s, 0, 99) || !Number.isInteger(m.s)) return null;
   if (!num(m.c, 0, 4) || !Number.isInteger(m.c) || typeof m.k !== "string" || !Object.hasOwn(UNIT, m.k) || !num(m.v, 0, 1e6) || !num(m.r, 0, 100)) return null;
   if (typeof m.touch !== "boolean" || !num(m.vw, 200, 8000) || !num(m.vh, 200, 8000)) return null;
   if (!Array.isArray(m.shapes) || m.shapes.length < 1 || m.shapes.length > 24 || !Array.isArray(m.e) || m.e.length < 1 || m.e.length > MAX_STEPS) return null;
@@ -99,5 +102,5 @@ export function checkMove(b: unknown): Omit<Move, "id"> | null {
     last = t;
     e.push([x, y, t, k, h]);
   }
-  return { c: m.c, k: m.k, v: m.v, r: Math.round(m.r), touch: m.touch, vw: Math.round(m.vw), vh: Math.round(m.vh), shapes, e };
+  return { s: m.s, c: m.c, k: m.k, v: m.v, r: Math.round(m.r), touch: m.touch, vw: Math.round(m.vw), vh: Math.round(m.vh), shapes, e };
 }

@@ -4,6 +4,25 @@ import { useEffect, useMemo, useState } from "react";
 import type { T } from "@/lib/i18n";
 import { amount, type Move } from "@/lib/moves";
 import MoveView from "./MoveView";
+import { machineOf, type Model } from "@/lib/model";
+import SEED from "@/lib/model.seed.json";
+import { AI_NAME, runOf } from "@/lib/puzzle";
+import { CHECKS } from "@/lib/moves";
+
+/** the AI's robot % on the check this move was made on */
+const aiPct = (m: { s: number; c: number }) => {
+  const r = runOf(m.s)?.results.find((x) => x.id === CHECKS[m.c]);
+  return r ? String(Math.round(machineOf(SEED as Model, r.id, r.params))) : null;
+};
+function Legend({ t, who, m }: { t: T; who: string; m: Omit<Move, "id"> }) {
+  const a = aiPct(m);
+  return (
+    <p className="replayLegend">
+      <span className="you">{t.aiScore(who, String(m.r))}</span>
+      {a && <span className="ideal">{t.aiScore(AI_NAME, a)}</span>}
+    </p>
+  );
+}
 
 const KEY = "iar.moves"; // the keys to take your own moves back: { id: key }
 const readKeys = (): Record<string, string> => {
@@ -57,6 +76,7 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
     const own = left && mine ? [{ id: left, ...mine }] : [];
     return [...own, ...all.filter((m) => m.id !== left)];
   }, [moves, left, mine]);
+  const preview = useMemo(() => (mine ? { id: "", ...mine } : null), [mine]);
   const pages = Math.max(1, Math.ceil(list.length / per));
   const at = Math.min(page, pages - 1);
   const said = (m: Move) => t.tell[m.k]?.(amount(m.k, m.v)) ?? amount(m.k, m.v);
@@ -151,9 +171,9 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
               <span>{t.names[open.c]}</span>
             </header>
             <button className="movePlay" onClick={() => setRun((r) => r + 1)} aria-label={t.replay}>
-              <MoveView m={open} play={run} w={320} h={360} />
+              <MoveView m={open} play={run} ai w={320} h={360} />
             </button>
-            <p className="reportNote">{t.robotPct(String(open.r))}</p>
+            <Legend t={t} who={isMine(open) ? t.you : t.arThem} m={open} />
             {err && <p className="arErr" role="alert">{t.arErr}</p>}
             <div className="row">
               {isMine(open) ? <button className="ghost" onClick={() => takeBack(open)} disabled={busy}>{t.arBack}</button> : <button className="ghost" onClick={() => setOpen(null)}>{t.close}</button>}
@@ -167,7 +187,8 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
         <div className="replaySheet" role="dialog" aria-modal="true" aria-label={t.arGive} onClick={(e) => e.target === e.currentTarget && !busy && setAsk(false)}>
           <div className="replayCard moveCard">
             <header><b>{t.arAsk}</b></header>
-            <MoveView m={{ id: "", ...mine }} w={320} h={200} />
+            <MoveView m={preview!} play={1} ai w={320} h={220} />
+            <Legend t={t} who={t.you} m={mine} />
             <p className="arWhat">{t.arWhat}</p>
             {err && <p className="arErr" role="alert">{t.arErr}</p>}
             <div className="row">

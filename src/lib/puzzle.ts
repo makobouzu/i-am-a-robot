@@ -25,3 +25,6 @@ const AI = RUN as unknown as { name: string; date: string; runs: (AiRun | null)[
 export const AI_NAME = AI.name;
 /** the AI's recorded run of the puzzles on screen now */
 export const aiRun = (): AiRun | null => AI.runs[set] ?? null;
+/** which set is on screen, and the AI's run of any set (for moves left by others) */
+export const setNo = () => set;
+export const runOf = (n: number): AiRun | null => AI.runs[n] ?? null;

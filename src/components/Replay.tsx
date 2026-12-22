@@ -7,8 +7,6 @@ import { fmt } from "@/lib/metrics";
 import { besideYou, type AiHand } from "@/lib/beside";
 import { AI_NAME, aiRun } from "@/lib/puzzle";
 import { machineOfCheck, type Scored } from "@/lib/rank";
-import { saveImage } from "@/lib/save";
-import { comparison } from "@/lib/comparison";
 
 /**
  * You and an AI, on the same puzzle — over a sketch of the check's own screen (the boxes where its controls were).
@@ -19,8 +17,8 @@ type Pt = { x: number; y: number };
 const SLIDE_MAX_PAD = 10; // SliderTest: maxX = width − piece − 10
 const SLIDE_TOL = 6, ROT_TOL = 8;
 
-/** the whole attempt, ready to be painted check by check: moving (this sheet) or finished (the saved picture) */
-export function scene(t: T) {
+/** the whole attempt, ready to be painted check by check */
+function scene(t: T) {
   // the five checks: phase 0 up to the tick of the box, then phases 1–4
   const all = getEvents();
   const firstTest = all.findIndex((e) => e.p > 0);
@@ -250,7 +248,7 @@ export function scene(t: T) {
     const strip = (x0: number, x1: number, y0: number, title: string) => {
       g.fillStyle = muted;
       g.font = `11px ${font}`;
-      if (W > 200) g.fillText(title, x0, y0 - 4, x1 - x0); // no room for it in the saved picture
+      g.fillText(title, x0, y0 - 4, x1 - x0);
       g.strokeStyle = line;
       g.lineWidth = 1;
       g.beginPath();
@@ -483,7 +481,6 @@ export default function Replay({ t, yours, ai, onClose }: { t: T; yours: Scored[
   const [done, setDone] = useState(false);
   const [touch, setTouch] = useState(false);
   const [keys, setKeys] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const c = ref.current;
@@ -519,16 +516,6 @@ export default function Replay({ t, yours, ai, onClose }: { t: T; yours: Scored[
   }, [run, step, t]);
 
   const pctOf = (l: Scored[]) => fmt(machineOfCheck(l, ph), 0);
-  const save = async () => {
-    if (saving) return;
-    setSaving(true);
-    try {
-      const blob = await comparison(t, yours, ai);
-      if (blob) await saveImage(blob, "i-am-not-a-robot-vs-ai.png");
-    } finally {
-      setSaving(false);
-    }
-  };
   const last = step >= count - 1;
   const next = () => {
     if (!done) return;
@@ -553,9 +540,8 @@ export default function Replay({ t, yours, ai, onClose }: { t: T; yours: Scored[
           {keys && <span className="miss">{t.replayMiss}</span>}
           <span className="note">{touch ? t.replayTouch : t.replayNote}</span>
         </p>
-        <div className="row three">
+        <div className="row">
           <button className="ghost" onClick={onClose}>{t.close}</button>
-          <button className="ghost" onClick={save} disabled={saving}>{t.saveImg}</button>
           <button className="primary" onClick={next} disabled={!done}>{last ? t.replayAgain : t.replayNext}</button>
         </div>
       </div>
