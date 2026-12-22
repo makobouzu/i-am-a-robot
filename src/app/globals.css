@@ -411,3 +411,34 @@ button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
 .pyramid { width: 100%; height: auto; display: block; }
 .pyName { font-size: 13px; font-weight: 700; }
 .pyCond { font-size: 11px; }
+
+/* ---------------------------------------------------------------- v2: the AI's run, the specimen */
+.actions { grid-template-columns: repeat(3, 1fr); }
+.leave { grid-column: 1 / -1; }
+@media (max-width: 759px) { .feature { min-height: 56px; padding: 8px; } .feature svg { width: 32px; height: 32px; } .featureText { font-size: 14px; } }
+@media (min-width: 760px) {
+  .features { grid-template-columns: repeat(3, 1fr); }
+  .features .feature { min-height: 64px; padding: 8px; }
+  .features .feature svg { width: 32px; height: 32px; }
+  .features .featureText { font-size: 16px; line-height: 24px; }
+  .leave { grid-column: auto; }
+}
+.trace { display: block; width: 100%; height: auto; background: var(--soft); border-radius: 4px; }
+.traceLine { stroke-dasharray: 1; animation: trace 1.6s ease-out; }
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.side { margin: 0; display: grid; gap: 4px; justify-items: center; text-align: center; min-width: 0; }
+.side figcaption { font-size: 14px; font-weight: 700; line-height: 24px; }
+.side b { font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums; }
+.side span { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.specimen { gap: 16px; }
+.specimen p { margin: 0; }
+.reportNote.left { text-align: left; }
+.spCard { display: grid; grid-template-columns: 128px 1fr; gap: 16px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.spCard div { display: grid; gap: 4px; }
+.spCard small { font-size: 12px; line-height: 16px; color: var(--muted); }
+.spCard b { font-size: 16px; line-height: 24px; color: var(--human); word-break: auto-phrase; }
+.again > span { font-size: 12px; line-height: 16px; color: var(--muted); }
+.again p { font-size: 20px; line-height: 32px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.again b { color: var(--human); }
+.again small { font-size: 14px; color: var(--muted); }

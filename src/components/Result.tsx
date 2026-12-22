@@ -6,15 +6,21 @@ import { fmt, type Param } from "@/lib/metrics";
 import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
 import { RANKS, percentAbove, robotShown, rankOf, robotPct, tells, toNext } from "@/lib/rank";
+import { loadModel, machineOf, type Model } from "@/lib/model";
+import SEED from "@/lib/model.seed.json";
+import { ORDER } from "@/lib/recorded";
 import Replay from "./Replay";
-
-const ORDER = ["checkbox", "grid", "text", "slide", "rotate"];
+import Compare from "./Compare";
+import Specimen, { type Kept } from "./Specimen";
 
 const show = (p: Param) => `${fmt(p.v, p.d)}${p.unit === "×" ? "×" : ` ${p.unit}`}`;
 
 export default function Result(p: { t: T; results: TestResult[]; onAgain(): void }) {
   const { t } = p;
-  const rows = ORDER.map((id, i) => ({ id, name: t.names[i], r: p.results.find((x) => x.id === id) }));
+  // v2: the measurements are the same, but a learned model turns them into robot % (one model for this whole result)
+  const [model] = useState<Model>(() => loadModel(SEED as Model));
+  const results = useMemo(() => p.results.map((r) => ({ ...r, score: machineOf(model, r.id, r.params) })), [p.results, model]);
+  const rows = ORDER.map((id, i) => ({ id, name: t.names[i], r: results.find((x) => x.id === id) }));
   const stats = useMemo(() => observerStats(), []);
   const scores = rows.map((r) => r.r?.score ?? 0); // skipped = 0% machine
   const rank = rankOf(scores);
@@ -38,6 +44,9 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   }, [pct]);
   const above = world ? percentAbove(world.bins, pct) : null;
   const [replay, setReplay] = useState(false);
+  const [compare, setCompare] = useState(false);
+  const [spec, setSpec] = useState(false);
+  const [kept, setKept] = useState<Kept | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [ranks, setRanks] = useState(false);
   const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
@@ -180,20 +189,36 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           </svg>
           <b className="featureText">{t.replayBtn}</b>
         </button>
-        <button className="feature" onClick={openCert}>
+        <button className="feature" onClick={() => setCompare(true)}>
           <svg viewBox="0 0 40 40" aria-hidden>
-            <rect x="8" y="5" width="24" height="30" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M13 13 H27 M13 18 H27 M13 23 H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="27" cy="29" r="5" fill="none" stroke="var(--human)" strokeWidth="2" />
+            <path d="M5 30 C 8 12, 13 26, 17 10" fill="none" stroke="var(--human)" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M23 30 L 35 10" fill="none" stroke="var(--machine)" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M20 6 V34" stroke="var(--line)" strokeWidth="1.5" />
           </svg>
-          <b className="featureText">{t.certBtn}</b>
+          <b className="featureText">{t.cmpBtn}</b>
+        </button>
+        <button className="primary leave" onClick={() => setSpec(true)} disabled={robot}>
+          {robot ? t.spNone : kept ? t.spDone : t.spBtn}
         </button>
       </div>
       <div className="actions">
         <button className="ghost" onClick={p.onAgain}>{t.again}</button>
+        <button className="ghost" onClick={openCert}>{t.cert}</button>
         <button className="ghost" onClick={share}>{copied ? t.copied : t.share}</button>
       </div>
 
+      {compare && <Compare t={t} model={model} results={results} onClose={() => setCompare(false)} />}
+      {spec && (
+        <Specimen
+          t={t}
+          model={model}
+          results={results}
+          worst={gave[0] ? { test: gave[0].test, text: t.tell[gave[0].p.k]?.(show(gave[0].p)) ?? t.params[gave[0].p.k] } : null}
+          kept={kept}
+          onKept={setKept}
+          onClose={() => setSpec(false)}
+        />
+      )}
       {replay && <Replay t={t} onClose={() => setReplay(false)} />}
 
       {ranks && (

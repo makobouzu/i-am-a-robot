@@ -11,7 +11,8 @@ export const runtime = "nodejs";
 const BINS = 20;
 // one histogram per way of scoring: when the scoring changes, a new document starts the count again
 // (hist: arithmetic mean, before 2026-12-21 · hist2: geometric mean · hist3: from the robot % headline, 2026-12-21 18:05 JST)
-const DOC = "hist3";
+// v2: judged by a learned model, so it never shares a histogram with the published version
+const DOC = "v2_hist1";
 const key = (i: number) => `b${String(i).padStart(2, "0")}`;
 const json = (data: unknown, status = 200, cache = "no-store") =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": cache } });
