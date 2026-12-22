@@ -74,8 +74,16 @@ export default function App() {
       path.current.push({ x: e.clientX, y: e.clientY });
       if (path.current.length > 600) path.current.shift();
     };
+    // a press elsewhere (language, About) is not part of the way to the box: start again from there
+    const off = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.(".widget .box")) path.current = [];
+    };
     window.addEventListener("pointermove", on, { passive: true });
-    return () => window.removeEventListener("pointermove", on);
+    window.addEventListener("pointerdown", off, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", on);
+      window.removeEventListener("pointerdown", off);
+    };
   }, [phase]);
 
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));

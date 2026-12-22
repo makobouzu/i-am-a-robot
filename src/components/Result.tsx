@@ -9,7 +9,9 @@ import { RANKS, percentAbove, robotShown, rankOf, robotPct, tells, toNext } from
 import { machineOf, type Model } from "@/lib/model";
 import SEED from "@/lib/model.seed.json";
 import { AI_NAME, aiRun } from "@/lib/puzzle";
+import { yourMove } from "@/lib/moves";
 import Replay from "./Replay";
+import Archive from "./Archive";
 
 const model = SEED as Model;
 
@@ -48,6 +50,9 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   }, [pct]);
   const above = world ? percentAbove(world.bins, pct) : null;
   const [replay, setReplay] = useState(false);
+  const [archive, setArchive] = useState(false);
+  const [left, setLeft] = useState<string | null>(null); // the move left in the archive from this attempt
+  const mine = useMemo(() => yourMove(results, gave[0] ?? null), [results, gave]);
   const [open, setOpen] = useState<string | null>(null);
   const [ranks, setRanks] = useState(false);
   const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
@@ -191,20 +196,23 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           </svg>
           <b className="featureText">{t.replayBtn}</b>
         </button>
-        <button className="feature" onClick={openCert}>
-          <svg viewBox="0 0 40 40" aria-hidden>
-            <rect x="8" y="5" width="24" height="30" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M13 13 H27 M13 18 H27 M13 23 H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="27" cy="29" r="5" fill="none" stroke="var(--human)" strokeWidth="2" />
+        <button className="feature" onClick={() => setArchive(true)}>
+          <svg viewBox="0 0 40 40" aria-hidden fill="none" stroke="var(--human)" strokeWidth="2" strokeLinecap="round">
+            <path d="M5 16 C 8 6, 12 18, 16 7" />
+            <path d="M23 13 C 27 17, 29 5, 35 9" />
+            <path d="M5 33 C 10 24, 12 36, 16 25" />
+            <path d="M23 26 C 26 36, 31 22, 35 32" />
           </svg>
-          <b className="featureText">{t.certBtn}</b>
+          <b className="featureText">{t.arBtn}</b>
         </button>
       </div>
       <div className="actions">
         <button className="ghost" onClick={p.onAgain}>{t.again}</button>
+        <button className="ghost" onClick={openCert}>{t.cert}</button>
         <button className="ghost" onClick={share}>{copied ? t.copied : t.share}</button>
       </div>
 
+      {archive && <Archive t={t} mine={mine} left={left} onLeft={setLeft} onClose={() => setArchive(false)} />}
       {replay && <Replay t={t} yours={results} ai={ai} onClose={() => setReplay(false)} />}
 
       {ranks && (

@@ -419,3 +419,35 @@ button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
 .replayLegend .you, .replayLegend .ideal { font-weight: 500; color: var(--fg); }
 /* an open sheet covers everything, the top bar included */
 .main:has(.replaySheet, .certSheet) { z-index: 3; }
+.main:has(.archive) { z-index: 3; }
+.actions { grid-template-columns: repeat(3, 1fr); }
+
+/* ---------------------------------------------------------------- the archive of human moves */
+.archive {
+  position: fixed; inset: 0; z-index: 12; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px;
+  padding: calc(var(--sat) + 8px) max(var(--pad), calc((100vw - 960px) / 2)) calc(var(--sab) + 16px); background: var(--bg);
+}
+.archive > header { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+.archive h2 { margin: 0; font-size: 20px; font-weight: 500; line-height: 32px; }
+.archive > header button { width: 48px; height: 48px; font-size: 28px; line-height: 32px; margin-right: -12px; }
+.arLead { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); white-space: pre-line; }
+.arEmpty { display: grid; place-items: center; font-size: 14px; color: var(--muted); }
+.arGrid { list-style: none; margin: 0; padding: 0; min-height: 0; display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.arGrid.n4 { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.arGrid.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.arGrid li { min-height: 0; }
+.arGrid li button { position: relative; width: 100%; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.arGrid .moveView { width: 100%; height: 100%; background: var(--soft); }
+.arSaid { padding: 4px 8px; font-size: 12px; line-height: 16px; color: var(--human); text-align: left; min-height: 40px; display: flex; align-items: center; word-break: auto-phrase; }
+.arGrid em { position: absolute; top: 8px; right: 8px; padding: 0 8px; font-style: normal; font-size: 12px; line-height: 16px; color: #fff; background: var(--human); border-radius: 8px; }
+.archive > footer { display: grid; gap: 8px; }
+.arPages { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; text-align: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.arPages button { min-height: 40px; padding: 0; }
+.arPages button:disabled { opacity: 0.4; }
+.moveWait { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.moveCard .moveView { display: block; width: 100%; height: auto; max-height: 52dvh; background: var(--soft); border-radius: 4px; }
+.moveCard header b { color: var(--human); }
+.movePlay { display: block; width: 100%; }
+.arWhat { margin: 0; font-size: 14px; line-height: 24px; }
+.arErr { margin: 0; font-size: 12px; line-height: 16px; color: var(--human); }
+@media (min-width: 760px) { .archive > footer { grid-template-columns: 1fr auto; align-items: center; } .arPages { width: 240px; } .archive > footer .primary { grid-column: 2; } }
