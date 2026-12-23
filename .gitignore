@@ -8,3 +8,6 @@ next-env.d.ts
 .env*.local
 .DS_Store
 /preview
+
+# recordings of people stay out of the public repository
+data/human.json

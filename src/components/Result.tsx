@@ -51,7 +51,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const above = world ? percentAbove(world.bins, pct) : null;
   const [replay, setReplay] = useState(false);
   const [archive, setArchive] = useState(false);
-  const [left, setLeft] = useState<string | null>(null); // the move left in the archive from this attempt
+  const [left, setLeft] = useState<{ id: string; no: number } | null>(null); // the move left in the archive from this attempt
   const mine = useMemo(() => yourMove(results, gave[0] ?? null), [results, gave]);
   const [open, setOpen] = useState<string | null>(null);
   const [ranks, setRanks] = useState(false);

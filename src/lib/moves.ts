@@ -12,6 +12,7 @@ export const CHECKS = ["checkbox", "grid", "text", "slide", "rotate"];
 export type Step = [number, number, number, number, number];
 export interface Move {
   id: string;
+  no: number; // No.001, No.002 … in the order they were left
   s: number; // which set of puzzles (so that the AI's run of the same one can be laid over it)
   c: number; // which check
   k: string; // what gave them away…
@@ -32,7 +33,7 @@ export const amount = (k: string, v: number) => { const [u, d] = UNIT[k] ?? ["",
 export const MAX_STEPS = 260;
 
 /** this visitor's most human check, ready to be left behind */
-export function yourMove(results: TestResult[], worst: { test: number; p: Param } | null): Omit<Move, "id"> | null {
+export function yourMove(results: TestResult[], worst: { test: number; p: Param } | null): Omit<Move, "id" | "no"> | null {
   const all = getEvents();
   const lowest = [...results].sort((a, b) => a.score - b.score)[0];
   const c = worst ? worst.test : lowest ? CHECKS.indexOf(lowest.id) : -1;
@@ -80,7 +81,7 @@ export function yourMove(results: TestResult[], worst: { test: number; p: Param 
 /** strict: only numbers in range and known words get in (used by the server before anything is stored) */
 const KINDS = ["frame", "box", "cell", "cap", "input", "img", "piece", "track", "thumb", "dial", "btn"];
 const num = (x: unknown, a: number, b: number): x is number => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b;
-export function checkMove(b: unknown): Omit<Move, "id"> | null {
+export function checkMove(b: unknown): Omit<Move, "id" | "no"> | null {
   if (!b || typeof b !== "object") return null;
   const m = b as Record<string, unknown>;
   if (!num(m.s, 0, 99) || !Number.isInteger(m.s)) return null;

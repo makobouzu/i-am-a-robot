@@ -10,6 +10,7 @@ import TextTest from "./tests/TextTest";
 import SliderTest from "./tests/SliderTest";
 import RotateTest from "./tests/RotateTest";
 import Result from "./Result";
+import Recorded from "./Recorded";
 import { nextSet } from "@/lib/puzzle";
 import ASSETS from "@/lib/assets.generated.json";
 
@@ -18,7 +19,7 @@ const TOTAL = TESTS.length + 1; // + the checkbox
 
 type Phase = "intro" | "checking" | "flagged" | "test" | "judging" | "result";
 
-export default function App() {
+export default function App({ record = false }: { record?: boolean }) {
   const [lang, setLang] = useState<Lang>("en");
   const [embedded, setEmbedded] = useState(false);
   useEffect(() => {
@@ -220,6 +221,7 @@ export default function App() {
                 <b>AHCTPAC</b>
               </span>
             </div>
+            {record && phase === "intro" && <p className="recNote">{t.recNote}</p>}
             {phase === "intro" && (
               <p className="robotTip landingTip">
                 <b>{t.tipLabel}</b> {t.tips[0]}
@@ -238,7 +240,8 @@ export default function App() {
           </div>
         )}
 
-        {phase === "result" && <Result t={t} results={results} onAgain={restart} />}
+        {phase === "result" && record && <Recorded t={t} results={results} />}
+        {phase === "result" && !record && <Result t={t} results={results} onAgain={restart} />}
       </main>
 
       {about && (

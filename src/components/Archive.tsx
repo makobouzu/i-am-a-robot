@@ -14,34 +14,18 @@ const aiPct = (m: { s: number; c: number }) => {
   const r = runOf(m.s)?.results.find((x) => x.id === CHECKS[m.c]);
   return r ? String(Math.round(machineOf(SEED as Model, r.id, r.params))) : null;
 };
-function Legend({ t, who, m }: { t: T; who: string; m: Omit<Move, "id"> }) {
+function Legend({ t, who, m }: { t: T; who: string; m: Omit<Move, "id" | "no"> }) {
   const a = aiPct(m);
   return (
     <p className="replayLegend">
-      <span className="you">{t.aiScore(who, String(m.r))}</span>
+      <span className="you">{who ? t.aiScore(who, String(m.r)) : t.robotPct(String(m.r))}</span>
       {a && <span className="ideal">{t.aiScore(AI_NAME, a)}</span>}
     </p>
   );
 }
 
-const KEY = "iar.moves"; // the keys to take your own moves back: { id: key }
-const readKeys = (): Record<string, string> => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, string>;
-  } catch {
-    return {};
-  }
-};
-const writeKeys = (k: Record<string, string>) => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(k));
-  } catch {
-    /* storage unavailable: it can still be taken back until the page closes */
-  }
-};
-
 /** Everyone's human moments: a page of small drawings; tap one and it moves again as it did. */
-export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine: Omit<Move, "id"> | null; left: string | null; onLeft(id: string | null): void; onClose(): void }) {
+export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine: Omit<Move, "id" | "no"> | null; left: { id: string; no: number } | null; onLeft(m: { id: string; no: number }): void; onClose(): void }) {
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [offline, setOffline] = useState(false);
   const [per, setPer] = useState(6);
@@ -51,10 +35,8 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
-  const [keys, setKeys] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    setKeys(readKeys());
     fetch("/api/moves")
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
@@ -73,14 +55,13 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
   // yours first, straight after you leave it (the shared list may lag a few seconds)
   const list = useMemo(() => {
     const all = moves ?? [];
-    const own = left && mine ? [{ id: left, ...mine }] : [];
-    return [...own, ...all.filter((m) => m.id !== left)];
+    const own = left && mine ? [{ ...left, ...mine }] : [];
+    return [...own, ...all.filter((m) => m.id !== left?.id)].sort((a, b) => b.no - a.no);
   }, [moves, left, mine]);
-  const preview = useMemo(() => (mine ? { id: "", ...mine } : null), [mine]);
+  const preview = useMemo(() => (mine ? { id: "", no: 0, ...mine } : null), [mine]);
   const pages = Math.max(1, Math.ceil(list.length / per));
   const at = Math.min(page, pages - 1);
   const said = (m: Move) => t.tell[m.k]?.(amount(m.k, m.v)) ?? amount(m.k, m.v);
-  const isMine = (m: Move) => m.id === left || m.id in keys;
 
   const give = async () => {
     if (!mine || busy) return;
@@ -88,15 +69,9 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
     setErr(false);
     try {
       const r = await fetch("/api/moves", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mine) });
-      if (r.status === 503) onLeft("here"); // no storage on this deployment: shown on this screen only
+      if (r.status === 503) onLeft({ id: "here", no: (moves?.length ?? 0) + 1 }); // no storage on this deployment: shown on this screen only
       else if (!r.ok) throw new Error(String(r.status));
-      else {
-        const j = (await r.json()) as { id: string; key: string };
-        const k = { ...readKeys(), [j.id]: j.key };
-        writeKeys(k);
-        setKeys(k);
-        onLeft(j.id);
-      }
+      else onLeft((await r.json()) as { id: string; no: number });
       setAsk(false);
       setPage(0);
     } catch {
@@ -104,28 +79,6 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
     }
     setBusy(false);
   };
-  const takeBack = async (m: Move) => {
-    if (busy) return;
-    setBusy(true);
-    setErr(false);
-    try {
-      if (keys[m.id]) {
-        const r = await fetch("/api/moves", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: m.id, key: keys[m.id] }) });
-        if (!r.ok) throw new Error(String(r.status));
-        const k = { ...readKeys() };
-        delete k[m.id];
-        writeKeys(k);
-        setKeys(k);
-      }
-      setMoves((a) => (a ?? []).filter((x) => x.id !== m.id));
-      if (m.id === left) onLeft(null);
-      setOpen(null);
-    } catch {
-      setErr(true);
-    }
-    setBusy(false);
-  };
-
   return (
     <div className="archive" role="dialog" aria-modal="true" aria-label={t.arTitle}>
       <header>
@@ -142,10 +95,9 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
         <ul className={`arGrid n${per}`}>
           {list.slice(at * per, at * per + per).map((m) => (
             <li key={m.id}>
-              <button onClick={() => { setErr(false); setOpen(m); setRun((r) => r + 1); }} aria-label={`${t.names[m.c]}: ${said(m)}`}>
+              <button onClick={() => { setErr(false); setOpen(m); setRun((r) => r + 1); }} aria-label={`${t.no(m.no)} ${t.names[m.c]}: ${said(m)}`}>
                 <MoveView m={m} />
-                <span className="arSaid">{said(m)}</span>
-                {isMine(m) && <em>{t.you}</em>}
+                <span className="arSaid"><small>{t.no(m.no)}</small>{said(m)}</span>
               </button>
             </li>
           ))}
@@ -168,16 +120,15 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
           <div className="replayCard moveCard">
             <header>
               <b>{said(open)}</b>
-              <span>{t.names[open.c]}</span>
+              <span>{`${t.no(open.no)} · ${t.names[open.c]}`}</span>
             </header>
             <button className="movePlay" onClick={() => setRun((r) => r + 1)} aria-label={t.replay}>
               <MoveView m={open} play={run} ai w={320} h={360} />
             </button>
-            <Legend t={t} who={isMine(open) ? t.you : t.arThem} m={open} />
-            {err && <p className="arErr" role="alert">{t.arErr}</p>}
+            <Legend t={t} who={t.no(open.no)} m={open} />
             <div className="row">
-              {isMine(open) ? <button className="ghost" onClick={() => takeBack(open)} disabled={busy}>{t.arBack}</button> : <button className="ghost" onClick={() => setOpen(null)}>{t.close}</button>}
-              <button className="primary" onClick={() => (isMine(open) ? setOpen(null) : setRun((r) => r + 1))}>{isMine(open) ? t.close : t.replay}</button>
+              <button className="ghost" onClick={() => setOpen(null)}>{t.close}</button>
+              <button className="primary" onClick={() => setRun((r) => r + 1)}>{t.replay}</button>
             </div>
           </div>
         </div>
@@ -188,8 +139,7 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
           <div className="replayCard moveCard">
             <header><b>{t.arAsk}</b></header>
             <MoveView m={preview!} play={1} ai w={320} h={220} />
-            <Legend t={t} who={t.you} m={mine} />
-            <p className="arWhat">{t.arWhat}</p>
+            <Legend t={t} who="" m={mine} />
             {err && <p className="arErr" role="alert">{t.arErr}</p>}
             <div className="row">
               <button className="ghost" onClick={() => setAsk(false)} disabled={busy}>{t.arNo}</button>
