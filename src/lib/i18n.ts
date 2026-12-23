@@ -9,7 +9,7 @@ const en = {
   lead: "Prove you are a robot.",
   sub: "5 checks · about 2 minutes",
   checkbox: "I am a robot",
-  privacy: "Nothing is kept without your consent",
+  privacy: "Movements are kept only with your consent",
   start: "Tick the box to begin",
   about: "About",
   close: "Close",
