@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dbEnabled } from "@/lib/server/firestore";
 import { addMove, listMoves } from "@/lib/server/archive";
 import { clientIp, rateLimited, sameOrigin } from "@/lib/server/guard";
-import { checkMove } from "@/lib/moves";
+import { checkMove, HUMAN_MAX } from "@/lib/moves";
 
 export const runtime = "nodejs";
 
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   try {
     m = checkMove(JSON.parse(text));
   } catch {}
-  if (!m) return json({ error: "bad_request" }, 400);
+  if (!m || m.r > HUMAN_MAX) return json({ error: "bad_request" }, 400);
   const id = randomBytes(9).toString("base64url").replace(/^[-_]/, "a");
   try {
     return json({ id, no: await addMove(id, m) });

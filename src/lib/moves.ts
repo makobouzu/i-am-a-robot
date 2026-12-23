@@ -32,15 +32,18 @@ export const UNIT: Record<string, [string, number]> = {
 export const amount = (k: string, v: number) => { const [u, d] = UNIT[k] ?? ["", 1]; return `${v.toFixed(d)}${u === "×" ? "×" : ` ${u}`}`; };
 export const MAX_STEPS = 260;
 
-/** this visitor's most human check, ready to be left behind */
-export function yourMove(results: TestResult[], worst: { test: number; p: Param } | null): Omit<Move, "id" | "no"> | null {
+/** only a check that came out this human or more can be left: a robot-like one has nothing to show */
+export const HUMAN_MAX = 50;
+
+/** this visitor's most human check (the lowest robot %), ready to be left behind; null when none was human enough */
+export function yourMove(results: TestResult[], tells: { test: number; p: Param }[]): Omit<Move, "id" | "no"> | null {
   const all = getEvents();
-  const lowest = [...results].sort((a, b) => a.score - b.score)[0];
-  const c = worst ? worst.test : lowest ? CHECKS.indexOf(lowest.id) : -1;
-  const r = results.find((x) => x.id === CHECKS[c]);
+  const r = [...results].sort((a, b) => a.score - b.score)[0];
+  if (!r || Math.round(r.score) > HUMAN_MAX) return null;
+  const c = CHECKS.indexOf(r.id);
   const L = getLayout(c);
-  if (!r || !L) return null;
-  const p = worst?.p ?? [...r.params].sort((a, b) => a.acc - b.acc)[0];
+  if (!L) return null;
+  const p = tells.find((q) => q.test === c)?.p ?? [...r.params].sort((a, b) => a.acc - b.acc)[0];
   const first = all.findIndex((e) => e.p > 0);
   const i0 = all.findIndex((e) => e.p === c);
   const ev: typeof all = [];

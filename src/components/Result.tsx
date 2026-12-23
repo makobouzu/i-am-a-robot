@@ -52,7 +52,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
   const [replay, setReplay] = useState(false);
   const [archive, setArchive] = useState(false);
   const [left, setLeft] = useState<{ id: string; no: number } | null>(null); // the move left in the archive from this attempt
-  const mine = useMemo(() => yourMove(results, gave[0] ?? null), [results, gave]);
+  const mine = useMemo(() => yourMove(results, gave), [results, gave]);
   const [open, setOpen] = useState<string | null>(null);
   const [ranks, setRanks] = useState(false);
   const serial = useMemo(() => Math.floor(Math.random() * 1e8).toString().padStart(8, "0"), []);
