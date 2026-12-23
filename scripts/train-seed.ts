@@ -2,9 +2,7 @@
  * Trains the starting model → src/lib/model.seed.json
  *   node --experimental-strip-types scripts/train-seed.ts
  *
- * Kept only until there are recordings of real people: then use scripts/train.ts instead.
- * !! PLACEHOLDER DATA. The samples below are made up from assumed distributions so that the prototype
- * can be felt. Replace sample() with recordings of real people (20–30) and real automation before showing it.
+ * The samples are made up from assumed distributions, not recorded from people.
  */
 import { writeFileSync } from "node:fs";
 import { FEATURES, type Model } from "../src/lib/model.ts";

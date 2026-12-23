@@ -6,15 +6,13 @@ import { amount, type Move } from "@/lib/moves";
 import MoveView from "./MoveView";
 
 const t = DICT.ja;
-const NEED = 20;
 
-/** 作家用:「みんなの動き」の削除と、学習用の記録の書き出し */
+/** 作家用:「みんなの動き」の削除 */
 export default function Admin() {
   const [key, setKey] = useState("");
   const [draft, setDraft] = useState("");
   const [msg, setMsg] = useState("");
   const [moves, setMoves] = useState<Move[]>([]);
-  const [samples, setSamples] = useState<unknown[]>([]);
   const [sure, setSure] = useState<string | null>(null);
 
   const load = useCallback(async (k: string) => {
@@ -24,9 +22,8 @@ export default function Admin() {
       setMsg(r?.status === 404 ? "管理画面は無効です(ADMIN_PASSWORD が未設定)。" : r?.status === 401 ? "パスワードが違います。" : r?.status === 429 ? "間違いが続いたため、しばらく開けません。" : "読み込めませんでした。");
       return;
     }
-    const j = (await r.json()) as { moves: Move[]; samples: unknown[] };
+    const j = (await r.json()) as { moves: Move[] };
     setMoves(j.moves);
-    setSamples(j.samples);
     setKey(k);
   }, []);
   const del = async (m: Move) => {
@@ -36,15 +33,6 @@ export default function Admin() {
     if (r?.ok) setMoves((a) => a.filter((x) => x.id !== m.id));
     else setMsg("削除できませんでした。");
   };
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(samples)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "human.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  };
-
   return (
     <div className="admin" lang="ja">
       <h1>管理画面</h1>
@@ -56,9 +44,6 @@ export default function Admin() {
         </form>
       ) : (
         <>
-          <h2>学習用の記録</h2>
-          <p>{samples.length} 人分{samples.length < NEED ? `(あと ${NEED - samples.length} 人で学習できます)` : "(学習できます)"}</p>
-          <button className="ghost" onClick={download} disabled={!samples.length}>human.json を書き出す</button>
           <h2>みんなの動き {moves.length} 件</h2>
           <ul>
             {moves.map((m) => (

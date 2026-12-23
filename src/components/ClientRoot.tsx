@@ -8,6 +8,6 @@ const App = dynamic(() => import("./App"), {
   loading: () => <div className="boot">LOADING…</div>,
 });
 
-export default function ClientRoot({ record = false }: { record?: boolean }) {
-  return <App record={record} />;
+export default function ClientRoot() {
+  return <App />;
 }

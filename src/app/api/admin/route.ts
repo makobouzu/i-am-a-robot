@@ -1,5 +1,5 @@
 import { dbEnabled } from "@/lib/server/firestore";
-import { listMoves, listSamples, removeMove } from "@/lib/server/archive";
+import { listMoves, removeMove } from "@/lib/server/archive";
 import { adminHeaders, checkAdmin } from "@/lib/server/admin";
 import { sameOrigin } from "@/lib/server/guard";
 
@@ -11,14 +11,13 @@ const gate = (req: Request) => {
   return a === "ok" ? null : json({ error: a }, a === "off" ? 404 : a === "slow" ? 429 : 401);
 };
 
-/** the moves people left, and the recordings for training */
+/** the moves people left */
 export async function GET(req: Request) {
   const no = gate(req);
   if (no) return no;
   if (!dbEnabled()) return json({ error: "offline" }, 503);
   try {
-    const [moves, samples] = await Promise.all([listMoves(300), listSamples()]);
-    return json({ moves, samples });
+    return json({ moves: await listMoves(300) });
   } catch (e) {
     console.error("admin list", e);
     return json({ error: "storage" }, 500);

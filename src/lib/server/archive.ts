@@ -1,8 +1,8 @@
 import { checkMove, type Move } from "@/lib/moves";
 import { create, increment, listDesc, patch, remove } from "./firestore";
 
-/** Firestore: robot_moves (what visitors left), robot_counts (running numbers), robot_samples (recordings for training) */
-const MOVES = "robot_moves", COUNTS = "robot_counts", SAMPLES = "robot_samples";
+/** Firestore: robot_moves (what visitors left) and robot_counts (running numbers) */
+const MOVES = "robot_moves", COUNTS = "robot_counts";
 
 /** newest day first; the hour is random, so this says nothing about when someone was here */
 export const blurredNow = () => Math.floor(Date.now() / 86_400_000) * 86_400_000 + Math.floor(Math.random() * 86_400_000);
@@ -35,18 +35,3 @@ export async function addMove(id: string, m: Omit<Move, "id" | "no">) {
   return no;
 }
 export const removeMove = (id: string) => remove(MOVES, id);
-
-export async function addSample(id: string, checks: unknown) {
-  await create(SAMPLES, id, { c: JSON.stringify(checks), at: blurredNow() });
-  return increment(COUNTS, "samples", "n");
-}
-export async function listSamples() {
-  const rows: Record<string, unknown>[] = await listDesc(SAMPLES, "at", 1000);
-  return rows.flatMap((d) => {
-    try {
-      return [JSON.parse(String(d.c)) as unknown];
-    } catch {
-      return [];
-    }
-  });
-}
