@@ -218,7 +218,6 @@ export default function App() {
                   <Logo />
                 )}
                 <b>AHCTPAC</b>
-                <small>{t.privacy}</small>
               </span>
             </div>
             {phase === "intro" && (
