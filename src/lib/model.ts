@@ -53,8 +53,8 @@ const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
  * It changes neither the order of anyone's score nor what the model looks at. Raise EASE to be kinder still.
  */
 const SOFT = 0.6;
-/** the grid, the slider and the dial are read more strictly: what would be 60% there comes out as 40% */
-const EASE: Record<string, number> = { checkbox: 1.5, grid: 0.69, text: 1.5, slide: 0.69, rotate: 0.69 };
+/** the grid, the slider and the dial are read more strictly: what would be 60% there comes out as 48% */
+const EASE: Record<string, number> = { checkbox: 1.5, grid: 1.01, text: 1.5, slide: 1.01, rotate: 1.01 };
 
 /** machine % of one check (0–100) */
 export function machineOf(model: Model, id: string, params: Measured[], touch = false) {
