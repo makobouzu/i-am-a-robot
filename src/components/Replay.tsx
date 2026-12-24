@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { T } from "@/lib/i18n";
-import { getEvents, getLayout, type Ev, type Shape } from "@/lib/observer";
+import { getEvents, getLayout, pressedOnly, type Ev, type Shape } from "@/lib/observer";
 import { fmt } from "@/lib/metrics";
 import { besideYou, type AiHand } from "@/lib/beside";
 import { AI_NAME, aiRun } from "@/lib/puzzle";
@@ -34,13 +34,17 @@ function scene(t: T) {
   const open = n0 < 0 ? list : list.slice(0, n0);
   const presses = open.flatMap((e, i) => (e.k === 1 ? [i] : []));
   if (presses.length > 1) list.splice(0, open.findIndex((e, i) => i > presses[presses.length - 2] && e.k === 2) + 1);
+  // with a mouse: only what the hand did while pressing (see pressedOnly)
+  const kept = pressedOnly(list);
+  list.length = 0;
+  list.push(...kept);
   if (!list.length) return null;
 
-  // timeline at real speed, pauses ≤ 1.5 s
+  // timeline at real speed, pauses ≤ 0.7 s (the wandering between presses is left out, so its time is too)
   const tl: number[] = [];
   let acc = 0;
   list.forEach((e, i) => {
-    if (i) acc += Math.min(1500, e.t - list[i - 1].t);
+    if (i) acc += Math.min(700, e.t - list[i - 1].t);
     tl.push(acc);
   });
   const span = new Map<number, [number, number]>();

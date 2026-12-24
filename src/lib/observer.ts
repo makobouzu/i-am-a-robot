@@ -171,6 +171,20 @@ export function getEvents() {
   return events;
 }
 
+/**
+ * For the replay and for the shared archive: with a mouse, only the movement while the button is held,
+ * plus every press, release and key. A mouse wanders over the whole page between checks; that wandering
+ * made the replay long without showing anything about the check itself. (Touch has no hover, so nothing is dropped.)
+ */
+export function pressedOnly<E extends Ev>(list: E[]): E[] {
+  let down = false;
+  return list.filter((e) => {
+    if (e.k === 1) down = true;
+    if (e.k === 2) { down = false; return true; }
+    return e.k !== 0 || e.m === 1 || down;
+  });
+}
+
 /** what the invisible layer "noticed" */
 export function observerStats() {
   const moves = events.filter((e) => e.k === 0).length;

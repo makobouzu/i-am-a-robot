@@ -1,4 +1,4 @@
-import { getEvents, getLayout, type Shape } from "./observer";
+import { getEvents, getLayout, pressedOnly, type Shape } from "./observer";
 import { setNo } from "./puzzle";
 import type { Param } from "./metrics";
 import type { TestResult } from "@/components/ui";
@@ -58,17 +58,21 @@ export function yourMove(results: TestResult[], tells: { test: number; p: Param 
   const lead = c > 1 && i0 > 0 ? Math.max(0, ev[0].t - all[i0 - 1].t - 650) : 0;
   const t0 = ev[0].t - lead;
   const up = new Map(ev.filter((e) => e.k === 4 && e.i != null).map((e) => [e.i!, e.t]));
-  const keep = ev.filter((e) => e.k <= 2 || (e.k === 3 && !e.u));
+  const keep = pressedOnly(ev).filter((e) => e.k <= 2 || (e.k === 3 && !e.u));
   const moves = keep.filter((e) => e.k === 0).length;
   const every = Math.max(1, Math.ceil(moves / (MAX_STEPS - 60)));
-  let n = 0;
+  let n = 0, prev = 0;
+  // the waits between presses are shortened as in the replay (at most 0.7 s), and time never runs backwards
+  // (a browser can hand over a burst of movements stamped a little before the press that came first)
+  const tt = new Map<typeof keep[number], number>();
+  keep.forEach((q, i) => { prev = i ? prev + Math.min(700, Math.max(0, q.t - keep[i - 1].t)) : Math.max(0, q.t - t0); tt.set(q, prev); });
   const e = keep
     .filter((q) => q.k !== 0 || n++ % every === 0)
     .slice(0, MAX_STEPS)
     .map((q): Step => [
       Math.round(1000 * Math.min(1.2, Math.max(-0.2, q.x))),
       Math.round(1000 * Math.min(1.2, Math.max(-0.2, q.y + ((q.s ?? 0) - L.sy) / L.vh))),
-      Math.round(q.t - t0),
+      Math.round(tt.get(q) ?? 0),
       q.k,
       q.k === 3 ? Math.round(Math.min(2000, Math.max(0, (up.get(q.i ?? -1) ?? q.t) - q.t))) : 0,
     ]);
