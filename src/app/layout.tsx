@@ -47,7 +47,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="en" translate="no" className={`notranslate ${sans.variable} ${serif.variable}`}>
+      {/* the work has its own English / Japanese switch; a browser translator rewrites text behind React and breaks the page */}
+      <head>
+        <meta name="google" content="notranslate" />
+      </head>
       <body>{children}</body>
     </html>
   );
