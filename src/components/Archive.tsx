@@ -87,6 +87,39 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
       </header>
       <p className="arLead">{offline ? t.arOffline : t.arLead}</p>
 
+      {/* one window only: a seal and the "leave yours" question open in place of the list, not as a second window on top */}
+      {ask && mine ? (
+        <div className="arInline">
+          <div className="replayCard moveCard">
+            <header><b>{t.arAsk}</b></header>
+            <MoveView m={preview!} play={1} ai w={320} h={220} />
+            <Legend t={t} who="" m={mine} />
+            {err && <p className="arErr" role="alert">{t.arErr}</p>}
+            <div className="row">
+              <button className="ghost" onClick={() => setAsk(false)} disabled={busy}>{t.arNo}</button>
+              <button className="primary" onClick={give} disabled={busy}>{busy ? "…" : t.arYes}</button>
+            </div>
+          </div>
+        </div>
+      ) : open ? (
+        <div className="arInline">
+          <div className="replayCard moveCard">
+            <header>
+              <b>{said(open)}</b>
+              <span>{`${t.no(open.no)} · ${t.names[open.c]}`}</span>
+            </header>
+            <button className="movePlay" onClick={() => setRun((r) => r + 1)} aria-label={t.replay}>
+              <MoveView m={open} play={run} ai w={320} h={360} />
+            </button>
+            <Legend t={t} who={t.no(open.no)} m={open} />
+            <div className="row">
+              <button className="ghost" onClick={() => setOpen(null)}>{t.close}</button>
+              <button className="primary" onClick={() => setRun((r) => r + 1)}>{t.replay}</button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
       {moves === null ? (
         <div className="arEmpty"><span className="spin big" /></div>
       ) : list.length === 0 ? (
@@ -115,38 +148,7 @@ export default function Archive({ t, mine, left, onLeft, onClose }: { t: T; mine
         {mine && !left && <button className="primary" onClick={() => { setErr(false); setAsk(true); }}>{t.arGive}</button>}
       </footer>
 
-      {open && (
-        <div className="replaySheet" role="dialog" aria-modal="true" aria-label={said(open)} onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
-          <div className="replayCard moveCard">
-            <header>
-              <b>{said(open)}</b>
-              <span>{`${t.no(open.no)} · ${t.names[open.c]}`}</span>
-            </header>
-            <button className="movePlay" onClick={() => setRun((r) => r + 1)} aria-label={t.replay}>
-              <MoveView m={open} play={run} ai w={320} h={360} />
-            </button>
-            <Legend t={t} who={t.no(open.no)} m={open} />
-            <div className="row">
-              <button className="ghost" onClick={() => setOpen(null)}>{t.close}</button>
-              <button className="primary" onClick={() => setRun((r) => r + 1)}>{t.replay}</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {ask && mine && (
-        <div className="replaySheet" role="dialog" aria-modal="true" aria-label={t.arGive} onClick={(e) => e.target === e.currentTarget && !busy && setAsk(false)}>
-          <div className="replayCard moveCard">
-            <header><b>{t.arAsk}</b></header>
-            <MoveView m={preview!} play={1} ai w={320} h={220} />
-            <Legend t={t} who="" m={mine} />
-            {err && <p className="arErr" role="alert">{t.arErr}</p>}
-            <div className="row">
-              <button className="ghost" onClick={() => setAsk(false)} disabled={busy}>{t.arNo}</button>
-              <button className="primary" onClick={give} disabled={busy}>{busy ? "…" : t.arYes}</button>
-            </div>
-          </div>
-        </div>
+        </>
       )}
     </div>
   );

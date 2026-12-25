@@ -186,8 +186,8 @@ a { color: var(--machine); }
   padding: 8px 8px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px;
 }
 .testName { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
-.testPct { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: var(--human); text-align: right; min-width: 5.8em; line-height: 16px; }
-.robot .testPct { color: var(--machine); }
+.testPct { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; min-width: 5.8em; line-height: 16px; }
+.testPct.tell { color: var(--human); }
 .test.skipped { opacity: 0.5; }
 .bar { position: relative; height: 8px; border-radius: 8px; background: var(--soft); overflow: hidden; }
 .bar i {
@@ -206,7 +206,9 @@ a { color: var(--machine); }
   position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   padding: calc(var(--sat) + 16px) var(--pad) calc(var(--sab) + 16px); background: rgba(32, 33, 36, 0.6);
 }
-.certSheet img { max-width: min(400px, 100%); max-height: calc(100dvh - 120px); width: auto; height: auto; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+/* the certificate's own 1080×1350 frame is kept from the start, so nothing moves when the picture arrives */
+.certFrame { width: min(400px, 100%, calc((100dvh - 120px) * 0.8)); aspect-ratio: 1080 / 1350; display: grid; place-items: center; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+.certFrame img { width: 100%; height: 100%; display: block; }
 .certSheet .placeholder { color: #fff; }
 .certSheet .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(400px, 100%); }
 
@@ -461,3 +463,7 @@ button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
 .admin li .moveView { width: 100%; background: var(--soft); }
 .admin li button { min-height: 40px; }
 .admin .bad { color: var(--human); }
+
+/* a seal or the "leave yours" question opens in place of the list (no second window on top) */
+.arInline { grid-row: 3 / span 2; display: grid; place-items: center; min-height: 0; overflow: auto; }
+.arInline .replayCard { box-shadow: none; border: 1px solid var(--line); }

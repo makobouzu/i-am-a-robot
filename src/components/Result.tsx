@@ -7,6 +7,7 @@ import { observerStats } from "@/lib/observer";
 import type { TestResult } from "./ui";
 import { RANKS, percentAbove, robotShown, rankOf, robotPct, tells, toNext } from "@/lib/rank";
 import { machineOf, type Model } from "@/lib/model";
+import { HUMAN_MAX } from "@/lib/moves";
 import SEED from "@/lib/model.seed.json";
 import { AI_NAME, aiRun } from "@/lib/puzzle";
 import { yourMove } from "@/lib/moves";
@@ -169,7 +170,8 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
                 <span className="bar" aria-hidden style={{ ["--a" as string]: (row.r?.score ?? 0) / 100 }}>
                   <i style={{ transform: `scaleX(${(row.r?.score ?? 0) / 100})` }} />
                 </span>
-                <span className="testPct">{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
+                {/* colour only the checks that gave you away (human enough to show); the rest stay plain */}
+                <span className={`testPct ${row.r && Math.round(row.r.score) <= HUMAN_MAX ? "tell" : ""}`}>{row.r ? t.robotPct(fmt(row.r.score, 0)) : t.skipped}</span>
                 <span className="chev" aria-hidden>{row.r ? (isOpen ? "−" : "+") : ""}</span>
               </button>
               {isOpen && row.r && (
@@ -238,7 +240,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
           aria-label={robot ? t.certTitleBot : t.certTitle}
           onClick={(e) => e.target === e.currentTarget && setCertOpen(false)}
         >
-          {cert ? <img src={cert.url} alt={robot ? t.certTitleBot : t.certTitle} /> : <span className="placeholder">…</span>}
+          <div className="certFrame">{cert ? <img src={cert.url} alt={robot ? t.certTitleBot : t.certTitle} /> : <span className="spin big" aria-label="…" />}</div>
           <div className="row">
             <button className="ghost" onClick={() => setCertOpen(false)}>{t.close}</button>
             <button className="ghost" onClick={save} disabled={!cert}>{t.save}</button>
