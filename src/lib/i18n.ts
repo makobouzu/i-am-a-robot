@@ -106,6 +106,7 @@ const en = {
   tellsHead: "What gave you away",
   reportNote: "Tap a check to see what was measured",
   noTells: "Nothing human was found.",
+  noTellsSkipped: "Nothing human in the checks you took. Skipped checks count as 0%.",
   tell: {
     offset: (v: string) => `Pressed ${v} off the centre of the box`,
     hold: (v: string) => `Held the press for ${v}`,
@@ -294,6 +295,7 @@ const ja: Dict = {
   tellsHead: "人間らしさが出たところ",
   reportNote: "押すと計測値を表示します",
   noTells: "人間らしいところは見つかりませんでした。",
+  noTellsSkipped: "受けた試験では見つかりませんでした。スキップは0%として数えます。",
   tell: {
     offset: (v) => `ボックスの中心から ${v} ずれて押した`,
     hold: (v) => `${v} 押し続けた`,

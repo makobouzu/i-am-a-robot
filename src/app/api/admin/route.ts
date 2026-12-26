@@ -6,14 +6,14 @@ import { sameOrigin } from "@/lib/server/guard";
 export const runtime = "nodejs";
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...adminHeaders } });
-const gate = (req: Request) => {
-  const a = checkAdmin(req);
+const gate = async (req: Request) => {
+  const a = await checkAdmin(req);
   return a === "ok" ? null : json({ error: a }, a === "off" ? 404 : a === "slow" ? 429 : 401);
 };
 
 /** the moves people left */
 export async function GET(req: Request) {
-  const no = gate(req);
+  const no = await gate(req);
   if (no) return no;
   if (!dbEnabled()) return json({ error: "offline" }, 503);
   try {
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
 /** remove one move for good */
 export async function DELETE(req: Request) {
   if (!sameOrigin(req)) return json({ error: "forbidden" }, 403);
-  const no = gate(req);
+  const no = await gate(req);
   if (no) return no;
   if (!dbEnabled()) return json({ error: "offline" }, 503);
   let id = "";

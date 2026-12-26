@@ -149,7 +149,7 @@ export default function Result(p: { t: T; results: TestResult[]; onAgain(): void
             ))}
           </ul>
         ) : (
-          <p className="noTells">{t.noTells}</p>
+          <p className="noTells">{results.length < rows.length ? t.noTellsSkipped : t.noTells}</p>
         )}
       </div>
       <p className="stats">{t.stats(stats.moves, stats.hesitations, fmt(stats.meanPause / 1000, 2))}</p>
@@ -263,7 +263,7 @@ function Dial({ value, other, text, label, ends }: { value: number; other: numbe
   const [nx, ny] = pt(value, R - 14);
   const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
   return (
-    <svg className="scoreDial" viewBox="0 0 200 152" role="img" aria-label={`${label}: ${text}`}>
+    <svg className="scoreDial" viewBox="0 0 200 160" role="img" aria-label={`${label}: ${text}`}>
       <defs>
         <linearGradient id="dialGrad" x1="0" x2="1">
           <stop offset="0" stopColor="var(--human)" />
@@ -276,8 +276,8 @@ function Dial({ value, other, text, label, ends }: { value: number; other: numbe
         const [a, b] = pt(f, R + 10), [c, d] = pt(f, R + (Math.round(f * 10) % 5 === 0 ? 17 : 13));
         return <line key={f} x1={a} y1={b} x2={c} y2={d} stroke="var(--muted)" strokeWidth={f === 0 || f === 0.5 || f === 1 ? 1.4 : 0.8} />;
       })}
-      <text x={x0} y={cy + 16} textAnchor="middle" className="dialEnd">{ends[0]}</text>
-      <text x={x1} y={cy + 16} textAnchor="middle" className="dialEnd">{ends[1]}</text>
+      <text x={x0} y={cy + 20} textAnchor="middle" className="dialEnd">{ends[0]}</text>
+      <text x={x1} y={cy + 20} textAnchor="middle" className="dialEnd">{ends[1]}</text>
       {other != null && <circle cx={pt(other)[0]} cy={pt(other)[1]} r="5" fill="var(--card)" stroke="var(--machine)" strokeWidth="2.5" />}
       <g className="needle" style={{ transformOrigin: `${cx}px ${cy}px`, ["--sweep" as string]: `${-value * 180}deg` }}>
         <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" />
@@ -286,7 +286,7 @@ function Dial({ value, other, text, label, ends }: { value: number; other: numbe
       <text x={cx} y={cy + 36} textAnchor="middle" className="dialNum" style={{ fill: value >= 0.5 ? "var(--machine)" : "var(--human)" }}>
         {text}
       </text>
-      <text x={cx} y={cy + 50} textAnchor="middle" className="dialLabel">{label}</text>
+      <text x={cx} y={cy + 56} textAnchor="middle" className="dialLabel">{label}</text>
     </svg>
   );
 }

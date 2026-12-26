@@ -164,8 +164,8 @@ a { color: var(--machine); }
 .scoreDial { width: 100%; max-width: min(208px, 30dvh); height: auto; display: block; overflow: visible; }
 .dialNum { font-size: 36px; font-weight: 500; fill: var(--human); font-variant-numeric: tabular-nums; line-height: 56px; }
 .robot .dialNum { fill: var(--machine); }
-.dialLabel { font-size: 8px; fill: var(--muted); line-height: 16px; }
-.dialEnd { font-size: 8px; fill: var(--muted); line-height: 16px; }
+.dialLabel { font-size: 16px; fill: var(--muted); line-height: 16px; }
+.dialEnd { font-size: 16px; fill: var(--muted); line-height: 16px; }
 .needle { animation: sweep 1.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes sweep { from { transform: rotate(var(--sweep)); } }
 .verdictText { display: grid; gap: 0; text-align: center; }
@@ -467,3 +467,8 @@ button.rankLabel u { text-underline-offset: 3px; color: var(--machine); }
 /* a seal or the "leave yours" question opens in place of the list (no second window on top) */
 .arInline { grid-row: 3 / span 2; display: grid; place-items: center; min-height: 0; overflow: auto; }
 .arInline .replayCard { box-shadow: none; border: 1px solid var(--line); }
+
+/* the dial is drawn in its own units: its captions stay about 11–12 px on screen at every size */
+@media (min-height: 761px) { .dialLabel, .dialEnd { font-size: 13px; } }
+@media (min-width: 760px) and (min-height: 640px) { .dialLabel, .dialEnd { font-size: 9px; } }
+.featureText, .gave li span { word-break: auto-phrase; text-wrap: balance; }
